@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 PRISM_ROOT = Path(__file__).resolve().parent.parent
-for _pkg in ("splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace"):
+for _pkg in ("splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace"):
     _p = str(PRISM_ROOT / "packages" / _pkg)
     if _p not in sys.path:
         sys.path.insert(0, _p)

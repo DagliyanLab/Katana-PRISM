@@ -23,18 +23,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip pytest httpx httpx2 umap-learn numba
           python -m pip install -e ./packages/splicemanifold
-          python -m pip install -e ./packages/splicenet
+          python -m pip install -e ./packages/splicelink
           python -m pip install -e ./packages/splicetrace
-          python -m pip install -e ./packages/scsplicenet
+          python -m pip install -e ./packages/scsplicelink
           python -m pip install -e ./packages/scsplicetrace
           python -m pip install -e "./packages/katana_studio[test]"
 
       - name: Verify standalone CLI entrypoints
         run: |
           splicemanifold --version
-          splicenet --version
+          splicelink --version
           splicetrace --version
-          scsplicenet --version
+          scsplicelink --version
           scsplicetrace --version
           katana-report --version
           katana-studio --version

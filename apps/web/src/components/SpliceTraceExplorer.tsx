@@ -371,7 +371,7 @@ export function SpliceTraceExplorer({
               {activeRbp?.pwm?.matrix && <PwmSequenceLogo matrix={activeRbp.pwm.matrix} motifId={activeRbp.pwm.motif_id} />}
               {!!data.bridge.length && (
                 <div className="mck-bridge-strip">
-                  <strong>SpliceNet × SpliceTrace FWER Module Couplings: </strong>
+                  <strong>SpliceLink × SpliceTrace FWER Module Couplings: </strong>
                   {data.bridge.slice(0, 6).map((b, idx) => (
                     <span key={idx} className="mck-tag">
                       {String(b.module || b.module_id || "")} → {String(b.rbp || b.RBP || "")} (P={Number(b.fwer_p ?? b.p_value ?? 0).toPrecision(2)})

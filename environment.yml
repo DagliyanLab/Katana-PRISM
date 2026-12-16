@@ -20,8 +20,8 @@ dependencies:
   - pip
   - pip:
       - ./packages/splicemanifold
-      - ./packages/splicenet
+      - ./packages/splicelink
       - ./packages/splicetrace
-      - ./packages/scsplicenet
+      - ./packages/scsplicelink
       - ./packages/scsplicetrace
       - ./packages/katana_studio

@@ -327,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--process-name", default="SPLICEMANIFOLD")
     sub = p.add_subparsers(dest="subcommand")
 
-    pb = sub.add_parser("bulk", help="Bulk RNA-seq PS-DAS qualification + Beyond-Jutils PSI Clustermap/PCA/UMAP")
+    pb = sub.add_parser("bulk", help="Bulk RNA-seq PS-DAS qualification + Empirical-Bayes PSI Clustermap/PCA/UMAP")
     pb.add_argument("--bundle", type=Path, default=None, help="Katana upstream bundle directory")
     pb.add_argument("--rmats-dir", type=Path, default=None, help="External rMATS output directory")
     pb.add_argument("--psi-matrix", type=Path, default=None, help="Precomputed PSI matrix TSV (events x samples)")

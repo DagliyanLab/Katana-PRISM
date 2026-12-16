@@ -129,7 +129,7 @@ def _strict_int_coord_series(ser: pd.Series, col_name: str, et: str) -> pd.Serie
 
 
 def _coordinate_keys(frame: pd.DataFrame, event_type: str) -> pd.Series:
-    """Colon-delimited event key matching splicenet/splicetrace (`SE:chr:strand:...`)."""
+    """Colon-delimited event key matching splicelink/splicetrace (`SE:chr:strand:...`)."""
     cols = _COORD_KEY_COLS.get(event_type, ())
     missing = [c for c in ("chr", "strand", *cols) if c not in frame.columns]
     if missing:

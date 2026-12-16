@@ -3,7 +3,7 @@
 Conforms strictly to `REPORT_FORMAT_LOCK.json` & approved Katana v2.7 Consulting Architecture:
   - Eight approved English chapters (`01` Design/QC, `02` AS Landscape, `03` Differential Molecular Results,
     `04` Cross-Comparison Overlap & Interaction, `05` GO/KEGG & Pathway Enrichment,
-    `06` Katana-Splice-Network, `07` RBP and MotifTrace,
+    `06` SpliceLink, `07` RBP and SpliceTrace,
     `08` Integrative Evidence Synthesis & Target Prioritization) + Appendix `A`
   - Non-circular Multi-Community Spatial Halo `SPLICE_NETWORK_EXPLORER.html` in Chapter 06
   - Self-contained offline Interactive Candidate Gene Discovery, 5-Pillar Scorer & 4-Track GeneCard Workbench in Chapter 08
@@ -45,7 +45,7 @@ from katana_studio.full_suite_views import (
     render_sc_celltype_stratification_summary,
     render_sc_umap_and_qc_suite,
 )
-from katana_studio.network_explorer import build_chapter6_splicenet_suite
+from katana_studio.network_explorer import build_chapter6_splicelink_suite
 
 NAVY = "#1E2630"
 BLUE = "#2863A5"
@@ -187,7 +187,7 @@ def _strict_int_coord_series(ser: pd.Series, col_name: str, et: str) -> pd.Serie
 
 
 def _canonical_rmats_event_ids(df: pd.DataFrame, et: str) -> pd.Series:
-    """Construct strict contrast-invariant 0-based coordinate keys identical to `SpliceNet` and `SpliceTrace`."""
+    """Construct strict contrast-invariant 0-based coordinate keys identical to `SpliceLink` and `SpliceTrace`."""
     cols = _COORD_COLS.get(et, ())
     missing = [c for c in ("chr", "strand", *cols) if c not in df.columns]
     if missing:
@@ -714,6 +714,97 @@ def _resolve_bundle_inputs(bundle_dir: Path) -> dict[str, Any]:
     }
 
 
+def _normalize_genome_build_label(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s or s.lower() in {"none", "null", "na", "nan", "auto"}:
+        return None
+    low = s.lower()
+    if "grcm38" in low or "mm10" in low:
+        return "GRCm38 / mm10"
+    if "grcm39" in low or "mm39" in low:
+        return "GRCm39 / mm39"
+    if "grch37" in low or "hg19" in low:
+        return "GRCh37 / hg19"
+    if "grch38" in low or "hg38" in low:
+        return "GRCh38 / hg38"
+    return s
+
+
+def _resolve_genome_build_label(
+    species: str,
+    *,
+    bundle_path: Path | None = None,
+    fasta: str | Path | None = None,
+    gtf: str | Path | None = None,
+    explicit: Any = None,
+) -> str:
+    norm = _normalize_genome_build_label(explicit)
+    if norm:
+        return norm
+
+    # 1. Unspoofable chromosome-1 length fingerprint from FASTA .fai
+    if fasta is not None:
+        fai_p = Path(f"{Path(fasta)}.fai")
+        if fai_p.is_file():
+            try:
+                _chr1_len_map = {
+                    195471971: "GRCm38 / mm10",
+                    195154279: "GRCm39 / mm39",
+                    248956422: "GRCh38 / hg38",
+                    249250621: "GRCh37 / hg19",
+                }
+                with fai_p.open("r", encoding="utf-8", errors="ignore") as fh:
+                    for line in fh:
+                        parts = line.rstrip("\r\n").split("\t")
+                        if len(parts) >= 2 and parts[0] in {"1", "chr1"}:
+                            clen = int(parts[1])
+                            if clen in _chr1_len_map:
+                                return _chr1_len_map[clen]
+                            break
+            except Exception:
+                pass
+
+    # 2. Declared genome_build in katana_bundle/manifest.json
+    if bundle_path is not None and (Path(bundle_path) / "manifest.json").is_file():
+        try:
+            mf = json.loads((Path(bundle_path) / "manifest.json").read_text(encoding="utf-8-sig"))
+            for cand in (
+                (mf.get("reference_declarations") or {}).get("genome_build"),
+                (mf.get("reference") or {}).get("genome_build"),
+                (mf.get("reference") or {}).get("build"),
+                mf.get("genome_build"),
+            ):
+                norm = _normalize_genome_build_label(cand)
+                if norm:
+                    return norm
+        except Exception:
+            pass
+
+    # 3. Inspect FASTA / GTF header lines or filenames
+    for p_cand in (fasta, gtf):
+        if p_cand is None:
+            continue
+        pp = Path(p_cand)
+        norm = _normalize_genome_build_label(pp.name)
+        if norm in {"GRCm38 / mm10", "GRCm39 / mm39", "GRCh37 / hg19", "GRCh38 / hg38"}:
+            return norm
+        if pp.is_file() and not pp.name.endswith(".gz"):
+            try:
+                with pp.open("r", encoding="utf-8", errors="ignore") as fh:
+                    head_txt = fh.read(4096)
+                for tok in ("GRCm38", "mm10", "GRCm39", "mm39", "GRCh37", "hg19", "GRCh38", "hg38"):
+                    if re.search(rf"\b{tok}\b", head_txt, flags=re.I):
+                        norm = _normalize_genome_build_label(tok)
+                        if norm:
+                            return norm
+            except Exception:
+                pass
+
+    return "GRCm39 / mm39" if species == "mouse" else "GRCh38 / hg38"
+
+
 def _finalize_consulting_report_and_zip(
     outdir: Path,
     study_name: str,
@@ -743,7 +834,7 @@ def _finalize_consulting_report_and_zip(
         4: ("Cross-comparison & interaction", "Transcriptional vs splicing decoupling, cell-type/multi-comparison overlaps and ΔPSI concordance."),
         5: ("GO, KEGG & pathway enrichment", "Comparison-specific foreground sets and measured backgrounds across GO (BP/CC/MF) and KEGG."),
         6: (
-            "scSpliceNet — Co-splicing network" if is_sc_mode else "SpliceNet — Co-splicing network",
+            "scSpliceLink — Co-splicing network" if is_sc_mode else "SpliceLink — Co-splicing network",
             "Multi-community spatial co-splicing network, module eigengene ΔME, hub genes and functional pathways.",
         ),
         7: (
@@ -817,16 +908,22 @@ def _finalize_consulting_report_and_zip(
                 except Exception:
                     pass
 
+    resolved_build = _resolve_genome_build_label(
+        species,
+        explicit=(extra_metadata or {}).get("genome_build"),
+    )
+    clean_extra = {k: v for k, v in (extra_metadata or {}).items() if k != "genome_build"}
     project_dict = {
         "project_id": re.sub(r"[^A-Za-z0-9_.-]+", "-", study_name.lower()).strip("-") or "katana-study",
         "name": study_name,
         "samples": samples_list,
         "contrasts": contrasts_list,
-        "annotation": {"genome_build": "GRCm39 / mm39" if species == "mouse" else "GRCh38 / hg38", "species": species},
+        "annotation": {"genome_build": resolved_build, "species": species},
         "metadata": {
             "assay_mode": "single-cell" if mode == "single-cell" else "bulk",
             "species": species,
-            **(extra_metadata or {}),
+            "genome_build": resolved_build,
+            **clean_extra,
         },
     }
 
@@ -927,7 +1024,7 @@ def run_bulk(
     bams: str | Path | None = None,
     bundle: str | Path | None = None,
     splicemanifold_dir: str | Path | None = None,
-    splicenet_dir: str | Path | None = None,
+    splicelink_dir: str | Path | None = None,
     splicetrace_dirs: list[str | Path] | dict[str, Path] | None = None,
     cross_paradigm_dir: str | Path | None = None,
     rmats_mode: str = "JCEC",
@@ -1744,8 +1841,8 @@ def run_bulk(
                 "data_links": [{"role": "plot_data", "label": "Sample PSI matrix", "path": psi_pq.relative_to(out).as_posix(), "unit": "splicing_event", "contrast_id": "all", "policy": None}],
             })
 
-    # Discover or fit `SpliceNet` modules first so `SpliceTrace` can also evaluate Module-to-RBP bridges
-    sn_in_dir = Path(splicenet_dir) if (splicenet_dir and str(splicenet_dir) != "NO_SPLICENET" and Path(splicenet_dir).is_dir()) else None
+    # Discover or fit `SpliceLink` modules first so `SpliceTrace` can also evaluate Module-to-RBP bridges
+    sn_in_dir = Path(splicelink_dir) if (splicelink_dir and str(splicelink_dir) != "NO_SPLICELINK" and Path(splicelink_dir).is_dir()) else None
     sn_members_df = pd.DataFrame()
     sn_scores_df = None
     sn_edges_df = None
@@ -1760,7 +1857,7 @@ def run_bulk(
         if (sn_in_dir / "module_scores.tsv").is_file():
             _sn_s = _safe_read_csv(sn_in_dir / "module_scores.tsv", sep="\t", index_col=0)
             sn_scores_df = _sn_s if not _sn_s.empty else None
-        sn_edges_path = next((p for p in (sn_in_dir / "wgcna_fit/network_edges.tsv", sn_in_dir / "network_edges.tsv", sn_in_dir / "splicenet_edges.tsv") if p.is_file()), None)
+        sn_edges_path = next((p for p in (sn_in_dir / "wgcna_fit/network_edges.tsv", sn_in_dir / "network_edges.tsv", sn_in_dir / "splicelink_edges.tsv") if p.is_file()), None)
         if sn_edges_path is not None:
             _sn_e = _safe_read_csv(sn_edges_path, sep="\t")
             sn_edges_df = _sn_e if not _sn_e.empty else None
@@ -1770,22 +1867,22 @@ def run_bulk(
             sn_ora_existing = _sn_o if not _sn_o.empty else None
     elif len(psi_mat) >= 24 and len(all_sids) >= 4:
         try:
-            from splicenet.evaluation import score_modules
-            from splicenet.network import fit_splicenet
-            from splicenet.qc_and_selection import select_events, unit_robust_audit
+            from splicelink.evaluation import score_modules
+            from splicelink.network import fit_splicelink
+            from splicelink.qc_and_selection import select_events, unit_robust_audit
 
             meta_sn = pd.DataFrame(samples_list)[["sample_id", "biological_sample_id", "condition"]]
             masked, audit_sn = unit_robust_audit(psi_mat, meta_sn, None)
             min_mod = max(5, min(20, len(psi_mat) // 10))
             selected_sn, _ = select_events(masked, audit_sn, feature_cap=min(5000, len(psi_mat)), ranking_metric="variance")
             if len(selected_sn) >= max(10, min_mod * 2):
-                sn_fit_dir = out / "outputs/splicenet_tables"
+                sn_fit_dir = out / "outputs/splicelink_tables"
                 sn_fit_dir.mkdir(parents=True, exist_ok=True)
-                sn_members_df = fit_splicenet(selected_sn, sn_fit_dir / "wgcna_fit", power=0, min_module_size=min_mod, backend="python", meta=meta_sn)
+                sn_members_df = fit_splicelink(selected_sn, sn_fit_dir / "wgcna_fit", power=0, min_module_size=min_mod, backend="python", meta=meta_sn)
                 sn_scores_df, _, _, _ = score_modules(selected_sn, sn_members_df)
                 sn_mod_tsv_for_bridge = sn_fit_dir / "module_assignments.tsv"
                 sn_members_df.to_csv(sn_mod_tsv_for_bridge, sep="\t", index=False)
-                sn_edges_path = next((p for p in (sn_fit_dir / "wgcna_fit/network_edges.tsv", sn_fit_dir / "network_edges.tsv", sn_fit_dir / "splicenet_edges.tsv") if p.is_file()), None)
+                sn_edges_path = next((p for p in (sn_fit_dir / "wgcna_fit/network_edges.tsv", sn_fit_dir / "network_edges.tsv", sn_fit_dir / "splicelink_edges.tsv") if p.is_file()), None)
                 if sn_edges_path is not None:
                     _sn_ef = _safe_read_csv(sn_edges_path, sep="\t")
                     sn_edges_df = _sn_ef if not _sn_ef.empty else None
@@ -1821,7 +1918,7 @@ def run_bulk(
                 "--output-dir", str(st_run_dir),
             ]
             if sn_mod_tsv_for_bridge is not None and sn_mod_tsv_for_bridge.is_file():
-                cli_args.extend(["--splicenet-modules", str(sn_mod_tsv_for_bridge)])
+                cli_args.extend(["--splicelink-modules", str(sn_mod_tsv_for_bridge)])
             if norm_counts_f is not None:
                 cli_args.extend(["--rbp-expression", str(norm_counts_f)])
             try:
@@ -1851,13 +1948,13 @@ def run_bulk(
     bridge_df_all = pd.concat(bridge_frames, ignore_index=True).drop_duplicates() if bridge_frames else None
 
     # Chapter 06: Non-Circular Multi-Community Spatial Halo `SPLICE_NETWORK_EXPLORER.html` + Static Exhibits
-    splicenet_meta: dict[str, Any] = {}
+    splicelink_meta: dict[str, Any] = {}
     if not sn_members_df.empty:
         ek_c = next((c for c in ("event_key", "event_id") if c in sn_members_df.columns), sn_members_df.columns[0])
         sn_members_df["gene_id"] = sn_members_df[ek_c].map(lambda k: event_meta.get(str(k), {}).get("gene_id", str(k).split(":")[0]))
         sn_members_df["gene_symbol"] = sn_members_df[ek_c].map(lambda k: event_meta.get(str(k), {}).get("gene_symbol", str(k).split(":")[0]))
         sn_members_df["event_type"] = sn_members_df[ek_c].map(lambda k: event_meta.get(str(k), {}).get("event_type", str(k).split(":")[0] if ":" in str(k) else "SE"))
-        splicenet_meta = build_chapter6_splicenet_suite(
+        splicelink_meta = build_chapter6_splicelink_suite(
             mod_df_raw=sn_members_df,
             scores_df_raw=sn_scores_df,
             samples_list=samples_list,
@@ -1920,7 +2017,7 @@ def run_bulk(
         deg_by_contrast=deg_by_contrast,
         prot_by_contrast=prot_by_contrast,
         conseq_by_contrast=conseq_by_contrast,
-        splicenet_meta=splicenet_meta,
+        splicelink_meta=splicelink_meta,
         bridge_df=bridge_df_all,
         psi_events_by_units=psi_mat,
         expr_genes_by_units=expr_mat,
@@ -1965,7 +2062,12 @@ def run_bulk(
         species=species,
         network_browsers=network_browsers,
         interactive_blocks=interactive_blocks,
-        extra_metadata={"rmats_input_provenance": rmats_input_provenance},
+        extra_metadata={
+            "rmats_input_provenance": rmats_input_provenance,
+            "genome_build": _resolve_genome_build_label(
+                species, bundle_path=bundle_path, fasta=fasta, gtf=gtf
+            ),
+        },
         dummy=dummy,
     )
 
@@ -2084,7 +2186,7 @@ def run_single_cell(
     sc_bc_tag: str = "BC",
     sc_barcode_shares: str | Path | None = None,
     splicemanifold_dir: str | Path | None = None,
-    scsplicenet_dir: str | Path | None = None,
+    scsplicelink_dir: str | Path | None = None,
     scsplicetrace_dir: str | Path | None = None,
     subtypes_dirs: list[str | Path] | None = None,
     study_name: str = "Katana Single-Cell Splicing Study",
@@ -2502,8 +2604,8 @@ def run_single_cell(
             sub_ev_f = sd / "sc_matrices/sc_events.tsv"
             sub_cells_f = sd / "sc_matrices/sc_cells.tsv"
             sub_st_d = sd / "scsplicetrace"
-            sub_sn_d = sd / "scsplicenet"
-            if (sub_sn_d / "scsplicenet_modules.tsv").is_file():
+            sub_sn_d = sd / "scsplicelink"
+            if (sub_sn_d / "scsplicelink_modules.tsv").is_file():
                 sn_dirs_by_contrast[sub_cid] = sub_sn_d
             if sub_ev_f.is_file():
                 s_ev = _safe_read_csv(sub_ev_f, sep="\t", dtype={"event_id": str, "gene_id": str, "gene_symbol": str})
@@ -3120,8 +3222,8 @@ def run_single_cell(
 
     sc_bridge_df = pd.concat(sc_bridge_frames, ignore_index=True).drop_duplicates() if sc_bridge_frames else None
 
-    # Chapter 06: scSpliceNet Non-Circular Multi-Community Spatial Halo `SPLICE_NETWORK_EXPLORER.html` + Static Exhibits!
-    sc_splicenet_meta: dict[str, Any] = {"event_to_module": {}, "event_to_kme": {}, "gene_to_module": {}, "gene_to_kme": {}}
+    # Chapter 06: scSpliceLink Non-Circular Multi-Community Spatial Halo `SPLICE_NETWORK_EXPLORER.html` + Static Exhibits!
+    sc_splicelink_meta: dict[str, Any] = {"event_to_module": {}, "event_to_kme": {}, "gene_to_module": {}, "gene_to_kme": {}}
     net_units_psi = pb_psi if not pb_psi.empty else (p_df if p_df is not None else pd.DataFrame())
     net_units_list = pb_samples.to_dict("records") if not pb_samples.empty else samples_list
 
@@ -3170,7 +3272,7 @@ def run_single_cell(
             }
 
     def _load_sc_net_dir(sn_path: Path) -> tuple[pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None]:
-        m_df = _safe_read_csv(sn_path / "scsplicenet_modules.tsv", sep="\t")
+        m_df = _safe_read_csv(sn_path / "scsplicelink_modules.tsv", sep="\t")
         if m_df.empty or "module" not in m_df.columns:
             return pd.DataFrame(), None, None
         has_assigned = m_df["module"].astype(str).map(lambda m: m not in ("", "0", "M0", "M00", "grey", "unassigned", "Unassigned", "nan", "None")).any()
@@ -3183,9 +3285,9 @@ def run_single_cell(
             m_df["gene_id"] = m_df[ek_sc].map(lambda k: ev_meta_sc.get(str(k), {}).get("gene_id", str(k).split("|")[0]))
         if "event_type" not in m_df.columns:
             m_df["event_type"] = m_df[ek_sc].map(lambda k: ev_meta_sc.get(str(k), {}).get("event_type", "SE"))
-        ep = next((p for p in (sn_path / "scsplicenet_edges.tsv", sn_path / "network_edges.tsv") if p.is_file()), None)
+        ep = next((p for p in (sn_path / "scsplicelink_edges.tsv", sn_path / "network_edges.tsv") if p.is_file()), None)
         ed = _safe_read_csv(ep, sep="\t") if ep is not None else pd.DataFrame()
-        sp = next((p for p in (sn_path / "scsplicenet_donor_scores.tsv", sn_path / "module_scores.tsv") if p.is_file()), None)
+        sp = next((p for p in (sn_path / "scsplicelink_donor_scores.tsv", sn_path / "module_scores.tsv") if p.is_file()), None)
         sc = _safe_read_csv(sp, sep="\t", index_col=0) if sp is not None else pd.DataFrame()
         return m_df, (ed if not ed.empty else None), (sc if not sc.empty else None)
 
@@ -3239,7 +3341,7 @@ def run_single_cell(
                 root_network_taken = True
             pop_br_list = [sc_bridge_by_contrast[c] for c in pop_cids if c in sc_bridge_by_contrast]
             pop_bridge_df = pd.concat(pop_br_list, ignore_index=True).drop_duplicates() if pop_br_list else sc_bridge_df
-            pop_meta = build_chapter6_splicenet_suite(
+            pop_meta = build_chapter6_splicelink_suite(
                 mod_df_raw=p_mod_df,
                 scores_df_raw=p_scores_df,
                 samples_list=pop_units_list,
@@ -3255,21 +3357,21 @@ def run_single_cell(
                 bridge_df=pop_bridge_df,
                 edges_df=p_edges_df,
                 scope_slug=None if use_root_dir else _safe_slug(pop_key),
-                scope_title=f"scSpliceNet — Population co-splicing network | {pop_key}",
-                scope_note=f"Population-specific scSpliceNet co-splicing network fitted on {pop_key} cells. Switching Cell Type in the Scope Bar displays this population's modules, hub genes, and contrast ΔME.",
+                scope_title=f"scSpliceLink — Population co-splicing network | {pop_key}",
+                scope_note=f"Population-specific scSpliceLink co-splicing network fitted on {pop_key} cells. Switching Cell Type in the Scope Bar displays this population's modules, hub genes, and contrast ΔME.",
                 comparison_ids=pop_cids,
                 whole_study=bool(use_root_dir),
             )
-            _merge_sn_meta(sc_splicenet_meta, pop_meta)
+            _merge_sn_meta(sc_splicelink_meta, pop_meta)
             covered_cids.update(pop_cids)
 
-    sn_dir = Path(scsplicenet_dir) if (scsplicenet_dir and str(scsplicenet_dir) != "NO_SCSPLICENET" and Path(scsplicenet_dir).is_dir()) else None
-    if sn_dir is not None and (sn_dir / "scsplicenet_modules.tsv").is_file() and not net_units_psi.empty:
+    sn_dir = Path(scsplicelink_dir) if (scsplicelink_dir and str(scsplicelink_dir) != "NO_SCSPLICELINK" and Path(scsplicelink_dir).is_dir()) else None
+    if sn_dir is not None and (sn_dir / "scsplicelink_modules.tsv").is_file() and not net_units_psi.empty:
         mod_df, edges_sc_df, scores_sc_df = _load_sc_net_dir(sn_dir)
         if not mod_df.empty:
             fallback_cids = [str(c["contrast_id"]) for c in net_contrasts_spec if str(c["contrast_id"]) not in covered_cids]
             if not covered_cids:
-                glob_meta = build_chapter6_splicenet_suite(
+                glob_meta = build_chapter6_splicelink_suite(
                     mod_df_raw=mod_df,
                     scores_df_raw=scores_sc_df,
                     samples_list=net_units_list,
@@ -3285,10 +3387,10 @@ def run_single_cell(
                     bridge_df=sc_bridge_df,
                     edges_df=edges_sc_df,
                 )
-                _merge_sn_meta(sc_splicenet_meta, glob_meta)
+                _merge_sn_meta(sc_splicelink_meta, glob_meta)
             elif fallback_cids:
                 fb_specs = [c for c in net_contrasts_spec if str(c["contrast_id"]) in set(fallback_cids)]
-                glob_meta = build_chapter6_splicenet_suite(
+                glob_meta = build_chapter6_splicelink_suite(
                     mod_df_raw=mod_df,
                     scores_df_raw=scores_sc_df,
                     samples_list=net_units_list,
@@ -3304,12 +3406,12 @@ def run_single_cell(
                     bridge_df=sc_bridge_df,
                     edges_df=edges_sc_df,
                     scope_slug="cohort-fallback" if root_network_taken else None,
-                    scope_title="scSpliceNet — Cohort-wide co-splicing network (shared fallback)",
-                    scope_note="Shared cohort-wide scSpliceNet co-splicing network shown for sparse subpopulations that fell below the minimum cell/event threshold for population-specific network fitting.",
+                    scope_title="scSpliceLink — Cohort-wide co-splicing network (shared fallback)",
+                    scope_note="Shared cohort-wide scSpliceLink co-splicing network shown for sparse subpopulations that fell below the minimum cell/event threshold for population-specific network fitting.",
                     comparison_ids=fallback_cids,
                     whole_study=True,
                 )
-                _merge_sn_meta(sc_splicenet_meta, glob_meta)
+                _merge_sn_meta(sc_splicelink_meta, glob_meta)
             else:
                 ek_col_g = next((c for c in ("event_id", "event_key", "ID") if c in mod_df.columns), mod_df.columns[0])
                 for r_g in mod_df.itertuples(index=False):
@@ -3317,8 +3419,8 @@ def run_single_cell(
                     if m_g not in ("", "0", "M0", "M00", "grey", "unassigned", "Unassigned", "nan", "None"):
                         ek_v = str(getattr(r_g, ek_col_g))
                         gs_v = str(getattr(r_g, "gene_symbol", ek_v))
-                        sc_splicenet_meta["event_to_module"].setdefault(ek_v, m_g)
-                        sc_splicenet_meta["gene_to_module"].setdefault(gs_v, m_g)
+                        sc_splicelink_meta["event_to_module"].setdefault(ek_v, m_g)
+                        sc_splicelink_meta["gene_to_module"].setdefault(gs_v, m_g)
 
     # Export compact single-cell manifold embedding & compact PSI / expression matrices for Studio interactive explorers
     if sc_emb_raw_df is not None and not sc_emb_raw_df.empty:
@@ -3393,7 +3495,7 @@ def run_single_cell(
                     for eid_x in sub_sig_ids:
                         if eid_x in p_df.index and eid_x not in seen_pe:
                             seen_pe.add(eid_x); priority_eids.append(eid_x)
-            for eid_x in sc_splicenet_meta.get("event_to_module", {}):
+            for eid_x in sc_splicelink_meta.get("event_to_module", {}):
                 if eid_x in p_df.index and eid_x not in seen_pe:
                     seen_pe.add(eid_x); priority_eids.append(eid_x)
             if len(priority_eids) < 2500:
@@ -3445,7 +3547,7 @@ def run_single_cell(
                 if "gene_symbol" in das_sub.columns:
                     sub_g = das_sub.loc[das_sub["_sig"].astype(bool), "gene_symbol"].astype(str).tolist() if "_sig" in das_sub.columns else das_sub["gene_symbol"].astype(str).head(150).tolist()
                     wanted_syms.extend(sub_g)
-            wanted_syms.extend(sc_splicenet_meta.get("gene_to_module", {}).keys())
+            wanted_syms.extend(sc_splicelink_meta.get("gene_to_module", {}).keys())
             for gs_w in wanted_syms:
                 raw_hit = sym_to_raw.get(str(gs_w).upper()) or (str(gs_w) if str(gs_w) in expr_df.index else None)
                 if raw_hit and raw_hit not in seen_pg:
@@ -3487,7 +3589,7 @@ def run_single_cell(
         deg_by_contrast=sc_deg_by_contrast,
         prot_by_contrast=sc_prot_by_contrast,
         conseq_by_contrast=sc_conseq_by_contrast,
-        splicenet_meta=sc_splicenet_meta,
+        splicelink_meta=sc_splicelink_meta,
         bridge_df=sc_bridge_df,
         psi_events_by_units=net_units_psi,
         expr_genes_by_units=expr_units_for_ch8,
@@ -3524,6 +3626,9 @@ def run_single_cell(
         species=species,
         network_browsers=network_browsers,
         interactive_blocks=interactive_blocks_sc,
+        extra_metadata={
+            "genome_build": _resolve_genome_build_label(species, gtf=gtf),
+        },
         dummy=dummy,
     )
 
@@ -3576,12 +3681,12 @@ def run_report_from_nextflow(
     dpsi_cutoff: float = 0.10,
     rmats_mode: str = "JCEC",
     splicemanifold_dir: str | Path | None = None,
-    splicenet_dir: str | Path | None = None,
+    splicelink_dir: str | Path | None = None,
     splicetrace_dirs: list[str | Path] | dict[str, Path] | None = None,
     cross_paradigm_dir: str | Path | None = None,
     dummy: bool = False,
 ) -> dict[str, Any]:
-    """Assemble Katana Report (`REPORT.html` + `REPORT.zip`) in Nextflow, reusing upstream SpliceManifold, SpliceNet, SpliceTrace & Cross-Paradigm outputs."""
+    """Assemble Katana Report (`REPORT.html` + `REPORT.zip`) in Nextflow, reusing upstream SpliceManifold, SpliceLink, SpliceTrace & Cross-Paradigm outputs."""
     return run_bulk(
         outdir=outdir,
         bundle=bundle,
@@ -3593,7 +3698,7 @@ def run_report_from_nextflow(
         dpsi_cutoff=dpsi_cutoff,
         rmats_mode=rmats_mode,
         splicemanifold_dir=splicemanifold_dir,
-        splicenet_dir=splicenet_dir,
+        splicelink_dir=splicelink_dir,
         splicetrace_dirs=splicetrace_dirs,
         cross_paradigm_dir=cross_paradigm_dir,
         dummy=dummy,

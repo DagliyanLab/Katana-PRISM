@@ -47,8 +47,8 @@ const baseRoutes: ApplicationRoute[] = [
   // 05 · GO & KEGG Live Enrichment Lab
   {id: "enrichment", label: "05 · GO & KEGG Live Enrichment Lab", workspace: "prioritize", match: "enrichment|pathways", chapters: [5], figure: "GO|KEGG|pathway|enrichment", assayScope: "all"},
 
-  // 06 · Katana-SpliceNet · Co-Splicing Gene Network
-  {id: "network", label: "06 · Katana-SpliceNet · Gene Network", workspace: "programs", match: "programs|splicenet", chapters: [6], assayScope: "all"},
+  // 06 · Katana-SpliceLink · Co-Splicing Gene Network
+  {id: "network", label: "06 · Katana-SpliceLink · Gene Network", workspace: "programs", match: "programs|splicelink", chapters: [6], assayScope: "all"},
 
   // 07 · Katana-SpliceTrace · RBP, Motif & Proteome Lab
   {id: "motif", label: "07 · Katana-SpliceTrace · RBP & Motif Lab", workspace: "prioritize", match: "motif|mapp|rbp|binding|splicetrace|proteome", chapters: [7], figure: "SpliceTrace|13-channel|11-channel|logo|NMD|domain|MAPP|CLIP|RBP|bridge|isoform|fate|masked", assayScope: "all"},

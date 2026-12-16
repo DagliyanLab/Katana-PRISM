@@ -1,0 +1,10 @@
+sample,condition,subject,strandedness,read_length
+WT_Basal_rep1,WT_Basal,WT_Basal_m1,reverse,150
+WT_Basal_rep2,WT_Basal,WT_Basal_m2,reverse,150
+WT_Basal_rep3,WT_Basal,WT_Basal_m3,reverse,150
+WT_Depol_rep1,WT_Depol,WT_Depol_m1,reverse,150
+WT_Depol_rep2,WT_Depol,WT_Depol_m2,reverse,150
+WT_Depol_rep3,WT_Depol,WT_Depol_m3,reverse,150
+Rbfox1KO_Basal_rep1,Rbfox1KO_Basal,Rbfox1KO_Basal_m1,reverse,150
+Rbfox1KO_Basal_rep2,Rbfox1KO_Basal,Rbfox1KO_Basal_m2,reverse,150
+Rbfox1KO_Basal_rep3,Rbfox1KO_Basal,Rbfox1KO_Basal_m3,reverse,150

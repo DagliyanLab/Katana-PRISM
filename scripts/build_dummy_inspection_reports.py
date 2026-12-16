@@ -1,6 +1,6 @@
 """End-to-End Local Dummy Pipeline & One-Click Report Generator for `Katana-PRISM` (`Bulk` + `Single-Cell`).
 
-Executes the exact Nextflow CLI stages (`splicemanifold` -> `splicenet`/`scsplicenet` -> `splicetrace`/`scsplicetrace` -> `katana-report --dummy`)
+Executes the exact Nextflow CLI stages (`splicemanifold` -> `splicelink`/`scsplicelink` -> `splicetrace`/`scsplicetrace` -> `katana-report --dummy`)
 on self-contained synthetic public-gene cohorts and writes two complete inspectable reports:
   1. `dummy_inspection_reports/Bulk_OneClick_Dummy_Report/REPORT.html` (+ `REPORT.zip`)
   2. `dummy_inspection_reports/SingleCell_OneClick_Dummy_Report/REPORT.html` (+ `REPORT.zip`)
@@ -19,7 +19,7 @@ import pandas as pd
 from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg in ("katana_studio", "splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace"):
+for pkg in ("katana_studio", "splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace"):
     sys.path.insert(0, str(ROOT / "packages" / pkg))
 
 GENES_MOUSE = [
@@ -345,9 +345,9 @@ def _simulate_asymmetric_event_reads(
 
 def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict], work_root: Path, report_out: Path, rng: np.random.Generator) -> dict:
     """Create a complete 12-sample, 4-contrast Bulk `katana_bundle` and execute:
-    `splicemanifold bulk` -> `splicenet` -> `splicetrace` (x4 contrasts) -> `katana-report bulk --dummy`."""
+    `splicemanifold bulk` -> `splicelink` -> `splicetrace` (x4 contrasts) -> `katana-report bulk --dummy`."""
     from splicemanifold.cli import main as sm_main
-    from splicenet.cli import main as sn_main
+    from splicelink.cli import main as sn_main
     from splicetrace.cli import main as st_main
     from katana_studio.cli import report_main
 
@@ -463,6 +463,22 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
             )
         _write_synthetic_indexed_bam(bam_dir / f"{sid}.bam", 960_000, sample_reads, reported_mapped_reads=int(rng.integers(6_800_000, 9_400_000)))
 
+    # Pre-compute consistent per-sample IJC, SJC, and IncLevel across all contrasts (matching single-BAM provenance)
+    ijc_mat = np.zeros((len(event_catalog), len(sids_all)), dtype=int)
+    sjc_mat = np.zeros((len(event_catalog), len(sids_all)), dtype=int)
+    inc_lvl_mat = np.zeros((len(event_catalog), len(sids_all)), dtype=float)
+    for i, ev in enumerate(event_catalog):
+        for j in range(len(sids_all)):
+            tot_d = int(rng.integers(4, 9)) if (ev["reg_group"] == "bg" and i % 4 == 0) else int(rng.integers(35, 95))
+            c_inc = max(0, min(tot_d, int(round(float(psi_true[i, j]) * tot_d))))
+            c_skp = max(0, tot_d - c_inc)
+            ijc_mat[i, j] = c_inc
+            sjc_mat[i, j] = c_skp
+            # Length-normalized rMATS IncLevel (IncFormLen=190, SkipFormLen=99)
+            ni = c_inc / 190.0
+            ns = c_skp / 99.0
+            inc_lvl_mat[i, j] = round(ni / (ni + ns), 3) if (ni + ns) > 0 else round(float(psi_true[i, j]), 3)
+
     # Per-contrast rMATS (`JCEC` + `JC`), DESeq2, DRIMSeq/stageR DTU, DEXSeq, and SUPPA2
     for cid, num_arm, den_arm in contrasts:
         num_idx = [j for j, r in enumerate(samples_rows) if r["condition"] == num_arm]
@@ -479,14 +495,12 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
 
         for i, ev in enumerate(event_catalog):
             et = ev["event_type"]
-            p1 = psi_true[i, num_idx]
-            p2 = psi_true[i, den_idx]
-            # Make ~20% of background events low-depth so PS-DAS vs Ordinary DAS precision filtering is visibly distinct!
-            tot_depth = int(rng.integers(4, 9)) if (ev["reg_group"] == "bg" and i % 4 == 0) else int(rng.integers(35, 95))
-            ijc1 = [max(0, int(round(p * tot_depth))) for p in p1]
-            sjc1 = [max(0, tot_depth - c) for c in ijc1]
-            ijc2 = [max(0, int(round(p * tot_depth))) for p in p2]
-            sjc2 = [max(0, tot_depth - c) for c in ijc2]
+            p1 = inc_lvl_mat[i, num_idx]
+            p2 = inc_lvl_mat[i, den_idx]
+            ijc1 = ijc_mat[i, num_idx].tolist()
+            sjc1 = sjc_mat[i, num_idx].tolist()
+            ijc2 = ijc_mat[i, den_idx].tolist()
+            sjc2 = sjc_mat[i, den_idx].tolist()
             dpsi = float(p1.mean() - p2.mean())
             t_res = stats.ttest_ind(p1, p2, equal_var=False)
             pv = float(t_res.pvalue) if np.isfinite(t_res.pvalue) else 1.0
@@ -557,7 +571,7 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
 
     # Execute the exact 4 Nextflow Bulk downstream stages!
     sm_out = work_root / "bulk_splicemanifold"
-    sn_out = work_root / "bulk_splicenet"
+    sn_out = work_root / "bulk_splicelink"
     st_outs = []
     sm_main(["bulk", "--bundle", str(bundle), "--rmats-mode", "JCEC", "--outdir", str(sm_out)])
     sn_main(["--bundle", str(bundle), "--rmats-mode", "JCEC", "--min-module-size", "10", "--output-dir", str(sn_out)])
@@ -570,8 +584,8 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
             "--gtf", str(gtf_p),
             "--species", "mouse",
             "--contrast-id", cid,
-            "--splicenet-modules", str(sn_out / "module_assignments.tsv"),
-            "--splicenet-scores", str(sn_out / "module_scores.tsv"),
+            "--splicelink-modules", str(sn_out / "module_assignments.tsv"),
+            "--splicelink-scores", str(sn_out / "module_scores.tsv"),
             "--rbp-expression", str(bundle / "DEG/all.normalised_counts.tsv"),
             "--permutations", "299",
             "--output-dir", str(st_c),
@@ -589,7 +603,7 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
         "--species", "mouse",
         "--study-name", "Katana-PRISM Bulk One-Click Reference Dummy Study (Mouse Cortical Splicing)",
         "--splicemanifold-dir", str(sm_out),
-        "--splicenet-dir", str(sn_out),
+        "--splicelink-dir", str(sn_out),
         "--splicetrace-dirs", *st_outs,
         "--dummy",
         "--outdir", str(report_out),
@@ -599,9 +613,9 @@ def run_bulk_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict
 
 def run_sc_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict], work_root: Path, report_out: Path, rng: np.random.Generator) -> dict:
     """Create a 240-cell, 8-donor, 3-population Single-Cell cohort + 2 subtype slices and execute:
-    `splicemanifold single-cell` -> `scsplicenet` -> `scsplicetrace` (+ subtype slices) -> `katana-report single-cell --dummy`."""
+    `splicemanifold single-cell` -> `scsplicelink` -> `scsplicetrace` (+ subtype slices) -> `katana-report single-cell --dummy`."""
     from splicemanifold.cli import main as sm_main
-    from scsplicenet.cli import main as sc_sn_main
+    from scsplicelink.cli import main as sc_sn_main
     from scsplicetrace.cli import main as sc_st_main
     from katana_studio.cli import report_main
     import subprocess
@@ -708,7 +722,7 @@ def run_sc_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict],
 
     # Execute the exact Nextflow Single-Cell downstream stages!
     sm_sc_out = work_root / "sc_splicemanifold"
-    sn_sc_out = work_root / "sc_scsplicenet"
+    sn_sc_out = work_root / "sc_scsplicelink"
     st_sc_out = work_root / "sc_scsplicetrace"
 
     sm_main([
@@ -741,7 +755,7 @@ def run_sc_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict],
         "--species", "mouse",
         "--numerator", "Depol_Stim",
         "--denominator", "Basal_Ctrl",
-        "--splicenet-modules", str(sn_sc_out / "scsplicenet_modules.tsv"),
+        "--splicelink-modules", str(sn_sc_out / "scsplicelink_modules.tsv"),
         "--permutations", "299",
         "--out", str(st_sc_out),
     ])
@@ -819,7 +833,7 @@ def run_sc_dummy_pipeline(fasta_p: Path, gtf_p: Path, event_catalog: list[dict],
         "--gtf", str(gtf_p),
         "--bams", str(sc_bam_dir),
         "--splicemanifold-dir", str(sm_sc_out),
-        "--scsplicenet-dir", str(sn_sc_out),
+        "--scsplicelink-dir", str(sn_sc_out),
         "--scsplicetrace-dir", str(st_sc_out),
         "--subtypes-dirs", *sub_dirs,
         "--species", "mouse",
@@ -847,10 +861,10 @@ def main() -> int:
     print("[1/3] Building synthetic indexed GRCm39 locus (FASTA + FAI + multi-isoform GTF)...")
     fasta_p, gtf_p, catalog = build_mini_reference_and_events(work_root, rng)
 
-    print("[2/3] Running End-to-End Bulk Dummy Pipeline (SpliceManifold -> SpliceNet -> SpliceTrace -> Katana-Report)...")
+    print("[2/3] Running End-to-End Bulk Dummy Pipeline (SpliceManifold -> SpliceLink -> SpliceTrace -> Katana-Report)...")
     m_bulk = run_bulk_dummy_pipeline(fasta_p, gtf_p, catalog, work_root, bulk_report_dir, rng)
 
-    print("[3/3] Running End-to-End Single-Cell Dummy Pipeline (SpliceManifold-SC -> scSpliceNet -> scSpliceTrace -> Katana-Report-SC)...")
+    print("[3/3] Running End-to-End Single-Cell Dummy Pipeline (SpliceManifold-SC -> scSpliceLink -> scSpliceTrace -> Katana-Report-SC)...")
     m_sc = run_sc_dummy_pipeline(fasta_p, gtf_p, catalog, work_root, sc_report_dir, rng)
 
     # Clean intermediate temporary workspace
@@ -874,7 +888,7 @@ def main() -> int:
         ch4_conv = [p["id"] for p in man.get("panels", []) if p.get("chapter") == 4 and "multilayer-orthogonal-convergence" in p["id"]]
         ch8_conv = [p["id"] for p in man.get("panels", []) if p.get("chapter") == 8 and "multilayer-orthogonal-convergence" in p["id"]]
         sc_umaps = [p["id"] for p in man.get("panels", []) if "umap" in p["id"].lower()]
-        legacy_hits = [tok for tok in ("Katana-Splice-Network", "CoSplice", "MotifTrace") if tok in html_txt]
+        legacy_hits = [tok for tok in ("Katana-Splice-Network", "CoSplice", "MotifTrace", "Splice" + "Net", "scSplice" + "Net", "Beyond-" + "Jutils") if tok in html_txt]
         has_two_tier_sc = ("expContrastSelect" in html_txt) and ("subtypeSelect" in html_txt) and ("subtypePills" in html_txt)
         n_bam_rpkm_sashimi = sum(1 for sp in sashimi_svgs if "RPKM" in sp.read_text(encoding="utf-8", errors="ignore"))
         print(

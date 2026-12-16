@@ -12,22 +12,22 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 from katana_studio.report_builder import _read_tabular, run_bulk, run_single_cell  # noqa: E402
-from scsplicenet.cli import main as scsplicenet_cli_main  # noqa: E402
-from scsplicenet.input_contract import validate_sc_usage_input  # noqa: E402
-from scsplicenet.network import fit_scsplicenet  # noqa: E402
+from scsplicelink.cli import main as scsplicelink_cli_main  # noqa: E402
+from scsplicelink.input_contract import validate_sc_usage_input  # noqa: E402
+from scsplicelink.network import fit_scsplicelink  # noqa: E402
 from scsplicetrace import protein_consequences as sc_pc  # noqa: E402
 from scsplicetrace.cli import main as scsplicetrace_cli_main  # noqa: E402
 from scsplicetrace.contrast_discovery import compute_sc_splicing_contrast  # noqa: E402
 from splicemanifold.cli import main as splicemanifold_cli_main  # noqa: E402
 from splicemanifold.ps_das import load_rmats_study, qualify_ps_das_events  # noqa: E402
-from splicenet.network import fit_splicenet  # noqa: E402
-from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
+from splicelink.network import fit_splicelink  # noqa: E402
+from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
 from splicetrace import protein_consequences as st_pc  # noqa: E402
 from splicetrace.rmats_io import load_rmats_measurable_events  # noqa: E402
 from splicetrace.rna_forms import IndexedFasta  # noqa: E402
@@ -408,8 +408,8 @@ def test_conflicting_donor_aliases_rejected_unless_explicit(tmp_path: Path, monk
     assert diag_ok["paired_donors"] == 3
 
 
-def test_scsplicenet_cli_and_api_donor_col_wiring(tmp_path: Path) -> None:
-    """scsplicenet CLI (--donor-col) and fit_scsplicenet(..., donor_col=) propagate explicit donor columns."""
+def test_scsplicelink_cli_and_api_donor_col_wiring(tmp_path: Path) -> None:
+    """scsplicelink CLI (--donor-col) and fit_scsplicelink(..., donor_col=) propagate explicit donor columns."""
     rng = np.random.default_rng(77)
     rows, cols = [], []
     for d in range(6):
@@ -426,7 +426,7 @@ def test_scsplicenet_cli_and_api_donor_col_wiring(tmp_path: Path) -> None:
     s_df = pd.DataFrame(np.full_like(u_mat, 30.0), index=cols, columns=ev_ids)
     ev_genes = pd.Series([f"GENE{i}" for i in range(6)], index=ev_ids)
 
-    net_res = fit_scsplicenet(
+    net_res = fit_scsplicelink(
         u_df, md, ev_genes, support=s_df, donor_col="mouse_id",
         level="cell_state_distribution", min_module_size=3, repeats=4, require_qc_whitelist=False,
     )
@@ -437,14 +437,14 @@ def test_scsplicenet_cli_and_api_donor_col_wiring(tmp_path: Path) -> None:
     s_df.to_csv(sup_p, sep="\t")
     md.to_csv(md_p, sep="\t", index=False)
     pd.DataFrame({"event_id": ev_ids, "gene_id": list(ev_genes.values)}).to_csv(eg_p, sep="\t", index=False)
-    out_cli = tmp_path / "scsplicenet_cli_out"
-    assert scsplicenet_cli_main([
+    out_cli = tmp_path / "scsplicelink_cli_out"
+    assert scsplicelink_cli_main([
         "--usage", str(psi_p), "--support", str(sup_p), "--metadata", str(md_p),
         "--event-genes", str(eg_p), "--donor-col", "mouse_id",
         "--min-module-size", "3", "--repeats", "4", "-o", str(out_cli),
     ]) == 0
-    assert (out_cli / "scsplicenet_modules.tsv").is_file()
-    cli_sum = json.loads((out_cli / "scsplicenet_summary.json").read_text(encoding="utf-8"))
+    assert (out_cli / "scsplicelink_modules.tsv").is_file()
+    cli_sum = json.loads((out_cli / "scsplicelink_summary.json").read_text(encoding="utf-8"))
     assert cli_sum["training_donors"] == [f"M_{d}" for d in range(6)]
 
 
@@ -696,8 +696,8 @@ def test_protein_consequences_strict_flank_adjacency_chrom_strand_and_parity(tmp
         assert "[Conditional novel-site model]" in str(out_opt.iloc[0]["functional_consequence_summary"])
 
 
-def test_splicenet_rejects_inf_psi(tmp_path: Path) -> None:
-    """fit_splicenet must reject +inf and -inf PSI values directly."""
+def test_splicelink_rejects_inf_psi(tmp_path: Path) -> None:
+    """fit_splicelink must reject +inf and -inf PSI values directly."""
     for bad_val in (np.inf, -np.inf):
         psi = pd.DataFrame(
             [[bad_val, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4], [0.5, 0.6, 0.7, 0.8], [0.2, 0.3, 0.4, 0.5]],
@@ -705,4 +705,4 @@ def test_splicenet_rejects_inf_psi(tmp_path: Path) -> None:
             columns=[f"s{i}" for i in range(4)],
         )
         with pytest.raises(ValueError, match=r"finite|Inf|range"):
-            fit_splicenet(psi, tmp_path / f"inf_{bad_val}")
+            fit_splicelink(psi, tmp_path / f"inf_{bad_val}")

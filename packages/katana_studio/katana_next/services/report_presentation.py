@@ -22,11 +22,11 @@ def manifest(context):
 
 def presentation(context):
     data=manifest(context)
-    has_splicenet = any(r.get('analysis_id') == 'programs.splicenet' for r in data.get('complete_results', []))
+    has_splicelink = any(r.get('analysis_id') == 'programs.splicelink' for r in data.get('complete_results', []))
     has_splicetrace = any(str(r.get('analysis_id', '')).startswith('prioritize.splicetrace') for r in data.get('complete_results', []))
     return {'panels': [{k:p.get(k) for k in ('id','chapter','title','image','svg','contrast_id','caption','metadata','data_links')}
                        for p in data.get('panels', []) if not p.get('output_only')],
-            'network_available': bool(data.get('network_browsers')) or has_splicenet,
+            'network_available': bool(data.get('network_browsers')) or has_splicelink,
             'splicetrace_available': has_splicetrace,
             'motif_summary': data.get('motif_summaries', []),
             'complete_results': len(data.get('complete_results', []))}

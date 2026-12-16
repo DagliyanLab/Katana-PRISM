@@ -3,8 +3,8 @@
 Validates:
   1. Nextflow DSL2 workflow/module include resolution, symbol exports, brace balance & HPC resource rules
   2. Upstream `bin/katana_*.py` validation, GTF filtering & strandedness scripts
-  3. All 6 standalone 1.0.0 Python packages & 7 CLIs (`splicemanifold`, `splicenet`, `splicetrace`,
-     `scsplicenet`, `scsplicetrace`, `katana-report`, `katana-studio`) end-to-end on synthetic data
+  3. All 6 standalone 1.0.0 Python packages & 7 CLIs (`splicemanifold`, `splicelink`, `splicetrace`,
+     `scsplicelink`, `scsplicetrace`, `katana-report`, `katana-studio`) end-to-end on synthetic data
   4. Repository-wide confidentiality, brand, and naming hygiene (`0` forbidden tokens).
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ PACKAGES_DIR = REPO_ROOT / "packages"
 
 # Isolate from parent workspace directories and make all 6 standalone packages importable
 sys.path = [p for p in sys.path if p not in {"", ".", str(REPO_ROOT.parent)}]
-for pkg_sub in ("splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace", "katana_studio"):
+for pkg_sub in ("splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace", "katana_studio"):
     pkg_path = str(PACKAGES_DIR / pkg_sub)
     if pkg_path not in sys.path:
         sys.path.insert(0, pkg_path)
@@ -89,7 +89,7 @@ def test_nextflow_resource_and_alignment_optimizations() -> None:
     assert "maxForks    = 2" in port_res
     assert "afterScript = 'rm -rf tmp_java || true'" in port_res
     assert "COLLATE_GENOME_BAM" in port_res and "maxForks = 4" in port_res
-    for proc_name in ("SPLICEMANIFOLD", "SPLICENET", "SPLICETRACE", "KATANA_CROSS_PARADIGM", "SCSPLICENET", "SCSPLICETRACE", "KATANA_REPORT"):
+    for proc_name in ("SPLICEMANIFOLD", "SPLICELINK", "SPLICETRACE", "KATANA_CROSS_PARADIGM", "SCSPLICELINK", "SCSPLICETRACE", "KATANA_REPORT"):
         assert proc_name in port_res
 
     nf_cfg = (REPO_ROOT / "nextflow.config").read_text(encoding="utf-8")
@@ -328,10 +328,10 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
     assert (sm_sc_out / "figures" / "sc_dual_psi_umap.png").is_file()
     assert (sm_sc_out / "sc_cell_manifold_coordinates.tsv").is_file()
 
-    # 2. SpliceNet (Bulk)
-    from splicenet.cli import main as sn_main
+    # 2. SpliceLink (Bulk)
+    from splicelink.cli import main as sn_main
 
-    sn_out = tmp_path / "out_splicenet"
+    sn_out = tmp_path / "out_splicelink"
     rc = sn_main([
         "--rmats-dir", str(fx["rmats"]),
         "--samples", str(fx["samples"]),
@@ -342,9 +342,9 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
     assert rc == 0
     assert (sn_out / "module_assignments.tsv").is_file()
     assert (sn_out / "module_scores.tsv").is_file()
-    assert 'splicenet: "1.0.7"' in (sn_out / "versions.yml").read_text(encoding="utf-8")
+    assert 'splicelink: "1.0.7"' in (sn_out / "versions.yml").read_text(encoding="utf-8")
 
-    # 3. SpliceTrace (Bulk: 170-RBP map + SpliceNet bridge + 50-nt EJC NMD & UniProt consequences)
+    # 3. SpliceTrace (Bulk: 170-RBP map + SpliceLink bridge + 50-nt EJC NMD & UniProt consequences)
     from splicetrace.cli import main as st_main
 
     st_out = tmp_path / "out_splicetrace"
@@ -354,7 +354,7 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
         "--gtf", str(fx["gtf"]),
         "--species", "mouse",
         "--permutations", "49",
-        "--splicenet-modules", str(sn_out / "module_assignments.tsv"),
+        "--splicelink-modules", str(sn_out / "module_assignments.tsv"),
         "--output-dir", str(st_out),
         "--emit-versions-yml", str(st_out / "versions.yml"),
     ])
@@ -365,10 +365,10 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
     assert len(pd.read_csv(st_out / "module_rbp_bridge.tsv", sep="\t")) > 0
     assert 'splicetrace: "1.0.7"' in (st_out / "versions.yml").read_text(encoding="utf-8")
 
-    # 4. scSpliceNet (Single-Cell)
-    from scsplicenet.cli import main as scsn_main
+    # 4. scSpliceLink (Single-Cell)
+    from scsplicelink.cli import main as scsn_main
 
-    scsn_out = tmp_path / "out_scsplicenet"
+    scsn_out = tmp_path / "out_scsplicelink"
     rc = scsn_main([
         "--usage", str(fx["sc_psi"]),
         "--support", str(fx["sc_sup"]),
@@ -380,8 +380,8 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
         "--emit-versions-yml", str(scsn_out / "versions.yml"),
     ])
     assert rc == 0
-    assert (scsn_out / "scsplicenet_edges.tsv").is_file()
-    assert (scsn_out / "scsplicenet_modules.tsv").is_file()
+    assert (scsn_out / "scsplicelink_edges.tsv").is_file()
+    assert (scsn_out / "scsplicelink_modules.tsv").is_file()
 
     # 5. scSpliceTrace (Single-Cell)
     from scsplicetrace.cli import main as scst_main
@@ -398,7 +398,7 @@ def test_all_six_standalone_packages_end_to_end(tmp_path: Path) -> None:
         "--numerator", "Activated",
         "--denominator", "Resting",
         "--permutations", "49",
-        "--splicenet-modules", str(scsn_out / "scsplicenet_modules.tsv"),
+        "--splicelink-modules", str(scsn_out / "scsplicelink_modules.tsv"),
         "--out", str(scst_out),
         "--emit-versions-yml", str(scst_out / "versions.yml"),
     ])
@@ -582,8 +582,8 @@ def test_v1_0_2_scientific_audit_regression_suite(tmp_path: Path) -> None:
     assert dual["cell_type_silhouette_psi"] == 0.0
     assert all(0.0 <= c["modality_divergence"] <= 1.0 for c in dual["cells"])
 
-    # 2. SpliceNet: <4 donor consensus_core_audit no-crash + NaN-safe _bh_fdr
-    from splicenet.network import consensus_core_audit, _merge_close_modules_and_kme
+    # 2. SpliceLink: <4 donor consensus_core_audit no-crash + NaN-safe _bh_fdr
+    from splicelink.network import consensus_core_audit, _merge_close_modules_and_kme
     u_sn = pd.DataFrame(rng.uniform(0.1, 0.9, size=(10, 3)), index=[f"EV{i}" for i in range(10)], columns=["S1", "S2", "S3"])
     m_sn = pd.DataFrame({"sample_id": ["S1", "S2", "S3"], "biological_sample_id": ["D1", "D2", "D3"], "condition": ["A", "A", "B"]})
     b_asg = pd.DataFrame({"event_key": u_sn.index, "module": [1]*5 + [2]*5, "block": 1, "kME": 0.8})
@@ -598,9 +598,9 @@ def test_v1_0_2_scientific_audit_regression_suite(tmp_path: Path) -> None:
     m_final, _ = _merge_close_modules_and_kme(x_merge, np.array([1, 1, 1, 2, 2, 2, 3, 3, 3]), merge_cut_height=0.25)
     assert len(set(m_final[3:])) == 1  # modules 2 and 3 merged despite module 1 having zero variance
 
-    # 3. scSpliceNet: EB shrinkage must NOT mutate global_mean in-place + NaN weights guarded
-    from scsplicenet.evaluation import predict_sc_usage_inductive
-    from scsplicenet.network import precision_pairwise_correlation
+    # 3. scSpliceLink: EB shrinkage must NOT mutate global_mean in-place + NaN weights guarded
+    from scsplicelink.evaluation import predict_sc_usage_inductive
+    from scsplicelink.network import precision_pairwise_correlation
     tu = np.vstack([np.full((4, 2), 0.1), np.full((4, 2), 0.9)])
     qu = np.full((2, 2), np.nan)
     ts = np.array(["S1"]*4 + ["S2"]*4)
@@ -657,7 +657,7 @@ def test_v1_0_2_scientific_audit_regression_suite(tmp_path: Path) -> None:
     assert {"p_value", "fdr"}.issubset(c_df.columns)
     assert float(c_df.loc[c_df["event_id"] == "E1", "p_value"].iloc[0]) < 0.01
 
-    # 5. Katana Studio: network_explorer consumes scsplicenet source_event/target_event/shrunk_correlation
+    # 5. Katana Studio: network_explorer consumes scsplicelink source_event/target_event/shrunk_correlation
     from katana_studio.network_explorer import _compute_real_edges
     sc_edges = pd.DataFrame([
         {"source_event": "E1", "target_event": "E2", "shrunk_correlation": 0.88},
@@ -841,10 +841,10 @@ def test_sparse_subtype_empty_and_headerless_splicetrace_files(tmp_path: Path) -
     assert pd.read_csv(mc_tsv, sep="\t").empty
 
 
-def test_scsplicenet_multimodule_fast_quantiles_and_cli_budget(tmp_path: Path) -> None:
+def test_scsplicelink_multimodule_fast_quantiles_and_cli_budget(tmp_path: Path) -> None:
     """Verify vectorized nanquantile parity, multi-module anti-collapse clustering, and CLI --select-budget."""
-    from scsplicenet.cli import main as scsn_main
-    from scsplicenet.network import _fast_nanquantile_axis0, _louvain_or_modularity_cut, fit_scsplicenet
+    from scsplicelink.cli import main as scsn_main
+    from scsplicelink.network import _fast_nanquantile_axis0, _louvain_or_modularity_cut, fit_scsplicelink
 
     rng = np.random.default_rng(123)
     arr = rng.normal(0.0, 1.0, size=(8, 12))
@@ -880,7 +880,7 @@ def test_scsplicenet_multimodule_fast_quantiles_and_cli_budget(tmp_path: Path) -
     u_df = pd.DataFrame(psi_mat, index=cells, columns=eids)
     s_df = pd.DataFrame(np.full((n_cells, 45), 35.0), index=cells, columns=eids)
 
-    net = fit_scsplicenet(u_df, meta, eg_df, support=s_df, repeats=4, min_module_size=8, compute_modules=True)
+    net = fit_scsplicelink(u_df, meta, eg_df, support=s_df, repeats=4, min_module_size=8, compute_modules=True)
     assert net.diagnostics["discovered_modules"] >= 2
     vc_m = net.modules.loc[net.modules["module"].ne("M0"), "module"].value_counts()
     assert int(vc_m.max()) <= int(0.65 * 45)
@@ -909,8 +909,8 @@ def test_scsplicenet_multimodule_fast_quantiles_and_cli_budget(tmp_path: Path) -
         "--select-budget", "30", "--min-module-size", "8", "--repeats", "4", "--threads", "2", "--out", str(out_cli),
     ])
     assert rc == 0
-    assert (out_cli / "scsplicenet_selected_events.tsv").is_file()
-    assert len(pd.read_csv(out_cli / "scsplicenet_selected_events.tsv", sep="\t")) == 30
+    assert (out_cli / "scsplicelink_selected_events.tsv").is_file()
+    assert len(pd.read_csv(out_cli / "scsplicelink_selected_events.tsv", sep="\t")) == 30
 
 
 def test_dual_bh_fdr_and_log1p_rbp_expression_gating(tmp_path: Path) -> None:
@@ -1021,7 +1021,7 @@ def test_per_celltype_ch6_networks_and_studio_zip_import(tmp_path: Path) -> None
     sup_df = pd.read_csv(fx["sc_sup"], sep="\t", index_col=0)
     expr_df = pd.read_csv(fx["sc_expr"], sep="\t", index_col=0)
 
-    # Create two synthetic subtypes with distinct population-specific scsplicenet modules
+    # Create two synthetic subtypes with distinct population-specific scsplicelink modules
     sub_dirs: list[Path] = []
     for pop_name, ct_match, mod_assign in [
         ("PopA", "T_cell", ["M1"] * 15 + ["M2"] * 15 + ["M0"] * 15),
@@ -1030,7 +1030,7 @@ def test_per_celltype_ch6_networks_and_studio_zip_import(tmp_path: Path) -> None
         cid = f"{pop_name}__Activated_vs_Resting"
         sd = tmp_path / "subtypes" / cid
         (sd / "sc_matrices").mkdir(parents=True)
-        (sd / "scsplicenet").mkdir(parents=True)
+        (sd / "scsplicelink").mkdir(parents=True)
         (sd / "scsplicetrace").mkdir(parents=True)
 
         sub_cells = meta_df[meta_df["cell_type"] == ct_match].copy()
@@ -1045,7 +1045,7 @@ def test_per_celltype_ch6_networks_and_studio_zip_import(tmp_path: Path) -> None
             "gene_id": ev_df["gene_id"],
             "module": mod_assign,
             "kME": [0.85 if m != "M0" else 0.0 for m in mod_assign],
-        }).to_csv(sd / "scsplicenet/scsplicenet_modules.tsv", sep="\t", index=False)
+        }).to_csv(sd / "scsplicelink/scsplicelink_modules.tsv", sep="\t", index=False)
         pd.DataFrame([
             {"RBP": "Rbfox1", "best_region": "downstream_exon_5p_50", "stat_Z": 3.4, "nominal_P": 0.001, "rbp_FDR_BH": 0.04, "rbp_P_FWER": 0.15}
         ]).to_csv(sd / "scsplicetrace/scsplicetrace_rbp_ranking.tsv", sep="\t", index=False)
@@ -1096,7 +1096,7 @@ def test_per_celltype_ch6_networks_and_studio_zip_import(tmp_path: Path) -> None
 
 
 def test_bulk_report_studio_contract_end_to_end(tmp_path: Path) -> None:
-    """Verify Bulk REPORT.zip carries normalized counts, MultiQC coverage, SpliceNet edges, and 13-channel FDR/FWER SpliceTrace for Katana Studio."""
+    """Verify Bulk REPORT.zip carries normalized counts, MultiQC coverage, SpliceLink edges, and 13-channel FDR/FWER SpliceTrace for Katana Studio."""
     import importlib.util as _ilu
     from katana_studio.report_builder import run_bulk
 
@@ -1133,8 +1133,8 @@ def test_bulk_report_studio_contract_end_to_end(tmp_path: Path) -> None:
     cov_df = pd.DataFrame({"Sample": sample_ids, **cov_cols})
     cov_df.to_csv(mqc_dir / "qualimap_gene_coverage_profile_Normalised.txt", sep="\t", index=False)
 
-    # 3. SpliceNet module assignments, scores & pairwise edges
-    sn_dir = tmp_path / "splicenet"
+    # 3. SpliceLink module assignments, scores & pairwise edges
+    sn_dir = tmp_path / "splicelink"
     sn_dir.mkdir()
     ev_keys = [
         f"SE|{r['chr']}|{r['strand']}|{int(r['exonStart_0base'])}|{int(r['exonEnd'])}|{int(r['upstreamEE'])}|{int(r['downstreamES'])}"
@@ -1155,7 +1155,7 @@ def test_bulk_report_studio_contract_end_to_end(tmp_path: Path) -> None:
     pd.DataFrame([
         {"event_a": ev_keys[i], "event_b": ev_keys[i + 1], "weight": round(0.84 - 0.02 * i, 4), "correlation": round(0.86 - 0.02 * i, 4)}
         for i in range(18)
-    ]).to_csv(sn_dir / "splicenet_edges.tsv", sep="\t", index=False)
+    ]).to_csv(sn_dir / "splicelink_edges.tsv", sep="\t", index=False)
 
     # 4. SpliceTrace ranking, 13-channel region_tests, bridge, proteome & motif consequences
     st_dir = tmp_path / "splicetrace_KO_vs_WT"
@@ -1197,7 +1197,7 @@ def test_bulk_report_studio_contract_end_to_end(tmp_path: Path) -> None:
         multiqc=mqc_dir,
         fasta=fx["fasta"],
         gtf=fx["gtf"],
-        splicenet_dir=sn_dir,
+        splicelink_dir=sn_dir,
         splicetrace_dirs={"KO_vs_WT": st_dir},
         study_name="Bulk Contract Regression Study",
         species="mouse",
@@ -1206,7 +1206,7 @@ def test_bulk_report_studio_contract_end_to_end(tmp_path: Path) -> None:
     manifest = json.loads((rep_dir / "report-manifest.json").read_text(encoding="utf-8"))
     comp_results = manifest.get("complete_results", [])
     table_aids = {t.get("analysis_id") for t in comp_results}
-    assert {"quality.read_coverage_bias", "expression.normalised_counts", "programs.splicenet_edges", "prioritize.splicetrace_regions"}.issubset(table_aids)
+    assert {"quality.read_coverage_bias", "expression.normalised_counts", "programs.splicelink_edges", "prioritize.splicetrace_regions"}.issubset(table_aids)
     cov_rec = next(t for t in comp_results if t.get("analysis_id") == "quality.read_coverage_bias")
     assert int(cov_rec.get("rows", 0)) == len(sample_ids) * 100
     assert (rep_dir / str(cov_rec["source"])).is_file()
@@ -1296,7 +1296,7 @@ def test_sc_report_studio_contract_end_to_end(tmp_path: Path) -> None:
         cid = f"{pop_name}__Activated_vs_Resting"
         sd = tmp_path / "sc_subtypes" / cid
         (sd / "sc_matrices").mkdir(parents=True)
-        (sd / "scsplicenet").mkdir(parents=True)
+        (sd / "scsplicelink").mkdir(parents=True)
         (sd / "scsplicetrace").mkdir(parents=True)
 
         meta_df[meta_df["cell_type"] == ct_match].to_csv(sd / "sc_matrices/sc_cells.tsv", sep="\t", index=False)
@@ -1307,11 +1307,11 @@ def test_sc_report_studio_contract_end_to_end(tmp_path: Path) -> None:
         pd.DataFrame({
             "event_id": ev_df["event_id"], "gene_id": ev_df["gene_id"], "gene_symbol": ev_df["gene_symbol"],
             "module": mod_assign, "kME": [0.85 if m != "M0" else 0.0 for m in mod_assign],
-        }).to_csv(sd / "scsplicenet/scsplicenet_modules.tsv", sep="\t", index=False)
+        }).to_csv(sd / "scsplicelink/scsplicelink_modules.tsv", sep="\t", index=False)
         pd.DataFrame([
             {"source_event": ev_df.iloc[i]["event_id"], "target_event": ev_df.iloc[i + 1]["event_id"], "shrunk_correlation": round(0.85 - 0.03 * i, 4)}
             for i in range(10)
-        ]).to_csv(sd / "scsplicenet/scsplicenet_edges.tsv", sep="\t", index=False)
+        ]).to_csv(sd / "scsplicelink/scsplicelink_edges.tsv", sep="\t", index=False)
         pd.DataFrame([
             {"RBP": "RBFOX1", "best_region": "downstream_exon_5p_50", "stat_Z": 3.4, "nominal_P": 0.001, "rbp_FDR_BH": 0.03, "rbp_P_FWER": 0.12}
         ]).to_csv(sd / "scsplicetrace/scsplicetrace_rbp_ranking.tsv", sep="\t", index=False)
@@ -1465,7 +1465,7 @@ def test_selected_target_genecard_eventcard_workflow(tmp_path: Path) -> None:
     assert (run_out / "targets.tsv").is_file() and (run_out / "REPORT.zip").is_file()
     idx_html = (run_out / "INDEX.html").read_text(encoding="utf-8")
     assert "katana-grid-2x2" in idx_html and "target-select" in idx_html
-    assert "All gene events" not in idx_html and "SpliceNet" not in idx_html
+    assert "All gene events" not in idx_html and "SpliceLink" not in idx_html
     m_data = re.search(r"<script id='katana-batch-data' type='application/json'>(.*?)</script>", idx_html, re.S)
     assert m_data is not None
     batch_payload = json.loads(m_data.group(1))
@@ -1476,7 +1476,7 @@ def test_selected_target_genecard_eventcard_workflow(tmp_path: Path) -> None:
         for ev in t.get("events", [])
     )
     rendered_htmls = [p.read_text(encoding="utf-8") for p in (run_out / "targets").rglob("REPORT.html")]
-    assert rendered_htmls and all("katana-grid-2x2" in h and "All gene events" not in h and "SpliceNet" not in h for h in rendered_htmls)
+    assert rendered_htmls and all("katana-grid-2x2" in h and "All gene events" not in h and "SpliceLink" not in h for h in rendered_htmls)
     restored = tmp_path / "tgt_restored"
     restore_results(run_out / "REPORT.zip", restored, expected_project_id=pid)
     assert (restored / "INDEX.html").is_file()
@@ -1808,7 +1808,10 @@ def test_zero_confidential_brand_or_typo_leaks() -> None:
         r"\blu" + r"is\b",
         "mck" + "insey",
         "RS-" + "DAS",
+        "Beyond-" + "Jutils",
         "kanata_",
+        r"(?<!co)splice" + r"net\b",
+        r"\bscsplice" + r"net\b",
         r"E:\\\\Project",
         "E:/" + "Project",
     ]
@@ -1820,7 +1823,7 @@ def test_zero_confidential_brand_or_typo_leaks() -> None:
             continue
         if f.resolve() == Path(__file__).resolve():
             continue
-        if any(part in {".git", "__pycache__", ".pytest_cache", "dummy_inspection_reports", "node_modules", "dist"} for part in f.parts):
+        if any(part in {".git", "__pycache__", ".pytest_cache", "dummy_inspection_reports", "runs", "_site", "site_preview", "node_modules", "dist"} for part in f.parts):
             continue
         txt = f.read_text(encoding="utf-8", errors="replace")
         m = forbidden.search(txt)

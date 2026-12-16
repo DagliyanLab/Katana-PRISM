@@ -14,14 +14,14 @@ from scipy.io import mmwrite
 from scipy.sparse import coo_matrix
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 from katana_studio.full_suite_views import render_ch7_splicetrace_suite  # noqa: E402
 from scsplicetrace.contrast_discovery import compute_sc_splicing_contrast, discover_sc_rbp_programs  # noqa: E402
-from splicenet.network import compute_tukey_bicor_matrix  # noqa: E402
+from splicelink.network import compute_tukey_bicor_matrix  # noqa: E402
 import splicetrace.continuous_rescue as cr_mod  # noqa: E402
 from splicetrace.library import CuratedMotifLibrary, load_bundled_human_rbp_library  # noqa: E402
 
@@ -339,7 +339,7 @@ def test_sc_fwl_missing_coverage_null_and_sign_flip_symmetry() -> None:
     assert fps / 40.0 <= 0.15
 
 
-def test_splicenet_zero_mad_pearson_fallback_matches_wgcna() -> None:
+def test_splicelink_zero_mad_pearson_fallback_matches_wgcna() -> None:
     """Binary/sparse vectors with >50% zeros have MAD=0 and must fall back cleanly to Pearson correlation rather than 0."""
     mat = np.zeros((2, 30), dtype=float)
     mat[0, :2] = 1.0

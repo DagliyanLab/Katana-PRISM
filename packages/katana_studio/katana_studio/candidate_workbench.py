@@ -337,7 +337,7 @@ def build_chapter8_synthesis_and_workbench(
     deg_by_contrast: dict[str, pd.DataFrame],
     prot_by_contrast: dict[str, pd.DataFrame],
     conseq_by_contrast: dict[str, pd.DataFrame],
-    splicenet_meta: dict[str, Any],
+    splicelink_meta: dict[str, Any],
     bridge_df: pd.DataFrame | None,
     psi_events_by_units: pd.DataFrame,
     expr_genes_by_units: pd.DataFrame | None,
@@ -378,10 +378,10 @@ def build_chapter8_synthesis_and_workbench(
     dexseq_all = ml.get("dexseq", {})
     dtu_all = ml.get("dtu", {})
 
-    ev_to_mod = splicenet_meta.get("event_to_module", {})
-    ev_to_kme = splicenet_meta.get("event_to_kme", {})
-    gene_to_mod = splicenet_meta.get("gene_to_module", {})
-    gene_to_kme = splicenet_meta.get("gene_to_kme", {})
+    ev_to_mod = splicelink_meta.get("event_to_module", {})
+    ev_to_kme = splicelink_meta.get("event_to_kme", {})
+    gene_to_mod = splicelink_meta.get("gene_to_module", {})
+    gene_to_kme = splicelink_meta.get("gene_to_kme", {})
 
     mod_bridge_rbps: dict[str, list[str]] = {}
     if bridge_df is not None and not bridge_df.empty:
@@ -655,7 +655,7 @@ def build_chapter8_synthesis_and_workbench(
                 "evidence_class": ev_cls,
                 "candidate_tier": cand_tier,
                 "multi_contrast_sig_count": 1 + len(other_sigs),
-                "splicenet_module": mod_name,
+                "splicelink_module": mod_name,
                 "module_abs_kME": round(mod_kme, 4),
                 "cis_rbp_motifs": rbp_summary,
                 "motif_hits": m_hits,
@@ -893,7 +893,7 @@ def build_chapter8_synthesis_and_workbench(
         if cp_gmap:
             export_cols.extend(["coord_verified_exon", "isoform_switch_fate", "hidden_from_deg"])
         export_cols.extend([
-            "splicenet_module", "module_abs_kME", "cis_rbp_motifs",
+            "splicelink_module", "module_abs_kME", "cis_rbp_motifs",
             "uniprot_acc", "nmd_switch_class", "disrupted_uniprot_domains",
             "consequence_summary", "pillars_supported", "pillars_total", "composite_score",
         ])
@@ -938,7 +938,7 @@ def build_chapter8_synthesis_and_workbench(
                 if has_ml_c:
                     item_t10["orthogonal_tools"] = f"{r['splicing_caller_count']}/4 ({r['orthogonal_tools']})"
                 item_t10.update({
-                    "module": r["splicenet_module"] or "—",
+                    "module": r["splicelink_module"] or "—",
                     "consequence_class": r["consequence_summary"],
                     "effect": r["composite_score"],
                     "event_id": r["event_id"],
@@ -959,9 +959,9 @@ def build_chapter8_synthesis_and_workbench(
             "contrast_id": cid,
             "unit": "multi-evidence splicing target",
             "caption": (
-                "Ranked by 6-pillar convergent evidence score (PS-DAS effect/precision, orthogonal multi-tool corroboration across SUPPA2/DEXSeq/DTU, multi-contrast concordance, SpliceNet hub |kME|, RBP cis-motif, and UniProt/NMD consequence)."
+                "Ranked by 6-pillar convergent evidence score (PS-DAS effect/precision, orthogonal multi-tool corroboration across SUPPA2/DEXSeq/DTU, multi-contrast concordance, SpliceLink hub |kME|, RBP cis-motif, and UniProt/NMD consequence)."
                 if has_ml_c else
-                "Ranked by 5-pillar convergent evidence score (Donor-aware DAS effect/precision, transcriptional decoupling/concordance, SpliceNet hub |kME|, RBP cis-motif, and UniProt/NMD consequence)."
+                "Ranked by 5-pillar convergent evidence score (Donor-aware DAS effect/precision, transcriptional decoupling/concordance, SpliceLink hub |kME|, RBP cis-motif, and UniProt/NMD consequence)."
             ),
             "columns": t10_cols,
             "rows": dedup_top10,
@@ -1046,7 +1046,7 @@ def _render_ch8_scorecard_figure(
             "evidence_class": r.get("evidence_class", ""),
             "pillars_supported": r["pillars_supported"],
             "pillars_total": r["pillars_total"],
-            "splicenet_module": r["splicenet_module"],
+            "splicelink_module": r["splicelink_module"],
             "cis_rbp_motifs": r["cis_rbp_motifs"],
             "consequence_summary": r["consequence_summary"],
             "composite_score": r["composite_score"],
@@ -1070,7 +1070,7 @@ def _render_ch8_scorecard_figure(
             p1_lbl,
             "Multi-Tool\n(SUPPA/DEX/DTU)",
             p_conc_lbl,
-            "SpliceNet\nModule Hub",
+            "SpliceLink\nModule Hub",
             "SpliceTrace\nCis-Motif",
             "UniProt\nDomain Hit",
             "50-nt EJC\nNMD Switch",
@@ -1079,7 +1079,7 @@ def _render_ch8_scorecard_figure(
         col_headers = [
             p1_lbl,
             p_conc_lbl,
-            "SpliceNet\nModule Hub",
+            "SpliceLink\nModule Hub",
             "SpliceTrace\nCis-Motif",
             "UniProt\nDomain Hit",
             "50-nt EJC\nNMD Switch",
@@ -1099,7 +1099,7 @@ def _render_ch8_scorecard_figure(
                 (bool(r["ps_das"] and abs(r["dpsi"]) >= 0.10), ED_NAVY, ""),
                 (o_cnt >= 1, o_col, f"{o_cnt}/{o_avail}" if o_cnt >= 1 else ""),
                 (bool(r["multi_contrast_sig_count"] >= 2) if multi_contrast else bool(r["deg_independent"]), ED_CERULEAN, ""),
-                (bool(r["splicenet_module"]), ED_BLUE, str(r["splicenet_module"])[:3] if r["splicenet_module"] else ""),
+                (bool(r["splicelink_module"]), ED_BLUE, str(r["splicelink_module"])[:3] if r["splicelink_module"] else ""),
                 (bool(r["cis_rbp_motifs"]), "#2563EB", ""),
                 (bool(r["has_domain"]), ED_CERULEAN, ""),
                 (bool(r["has_nmd"]), ED_CORAL, ""),
@@ -1108,7 +1108,7 @@ def _render_ch8_scorecard_figure(
             specs = [
                 (bool(r["ps_das"] and abs(r["dpsi"]) >= 0.10), ED_NAVY, ""),
                 (bool(r["multi_contrast_sig_count"] >= 2) if multi_contrast else bool(r["deg_independent"]), ED_CERULEAN, ""),
-                (bool(r["splicenet_module"]), ED_BLUE, str(r["splicenet_module"])[:3] if r["splicenet_module"] else ""),
+                (bool(r["splicelink_module"]), ED_BLUE, str(r["splicelink_module"])[:3] if r["splicelink_module"] else ""),
                 (bool(r["cis_rbp_motifs"]), "#2563EB", ""),
                 (bool(r["has_domain"]), ED_CERULEAN, ""),
                 (bool(r["has_nmd"]), ED_CORAL, ""),
@@ -1184,9 +1184,9 @@ def _render_ch8_scorecard_figure(
         "contrast_id": cid,
         "title": f"Multi-evidence convergent target prioritization scorecard ({'7' if has_multilayer else '6'} pillars) | {cid}",
         "caption": (
-            "Top 15 unique-gene candidates ranked across seven orthogonal evidence layers: PS-DAS effect/precision, multi-tool corroboration (SUPPA2 / DEXSeq / DRIMSeq-stageR DTU), multi-contrast concordance, SpliceNet module hub centrality, RBP cis-motif regulation, UniProt domain remodeling, and 50-nt EJC NMD switching."
+            "Top 15 unique-gene candidates ranked across seven orthogonal evidence layers: PS-DAS effect/precision, multi-tool corroboration (SUPPA2 / DEXSeq / DRIMSeq-stageR DTU), multi-contrast concordance, SpliceLink module hub centrality, RBP cis-motif regulation, UniProt domain remodeling, and 50-nt EJC NMD switching."
             if has_multilayer else
-            "Top 15 unique-gene candidates ranked across six orthogonal evidence layers: donor-aware splicing shift, multi-contrast concordance / DEG independence, SpliceNet module hub centrality, RBP cis-motif regulation, UniProt domain remodeling, and 50-nt EJC NMD switching."
+            "Top 15 unique-gene candidates ranked across six orthogonal evidence layers: donor-aware splicing shift, multi-contrast concordance / DEG independence, SpliceLink module hub centrality, RBP cis-motif regulation, UniProt domain remodeling, and 50-nt EJC NMD switching."
         ),
         "image": png_p.relative_to(outdir).as_posix(),
         "svg": svg_p.relative_to(outdir).as_posix(),
@@ -1554,11 +1554,11 @@ def _render_candidate_workbench_html(
       if (state.regime === 'dual' && r.deg_independent) return false;
       if (state.regime === 'domain' && !r.has_domain) return false;
       if (state.regime === 'nmd' && !r.has_nmd) return false;
-      if (state.regime === 'hub' && !(r.splicenet_module && r.module_abs_kME >= 0.55)) return false;
+      if (state.regime === 'hub' && !(r.splicelink_module && r.module_abs_kME >= 0.55)) return false;
       if (state.regime === 'reversed' && !r.isReversed) return false;
       if (state.regime === 'concordant' && !r.isConcordant) return false;
       if (q) {
-        const hay = `${r.gene_symbol} ${r.gene_id} ${r.event_id} ${r.event_type} ${r.orthogonal_tools || ''} ${r.evidence_class || ''} ${r.splicenet_module} ${r.cis_rbp_motifs} ${r.disrupted_uniprot_domains} ${r.consequence_summary}`.toLowerCase();
+        const hay = `${r.gene_symbol} ${r.gene_id} ${r.event_id} ${r.event_type} ${r.orthogonal_tools || ''} ${r.evidence_class || ''} ${r.splicelink_module} ${r.cis_rbp_motifs} ${r.disrupted_uniprot_domains} ${r.consequence_summary}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1865,7 +1865,7 @@ def _render_candidate_workbench_html(
   function downloadRowsTsv(filename, rows) {
     const cols = ['comparison_id','gene_symbol','gene_id','event_id','event_type','dpsi','fdr','host_log2fc','deg_independent'];
     if (DATA.has_multilayer) cols.push('splicing_caller_count','orthogonal_tools','evidence_class','candidate_tier');
-    cols.push('splicenet_module','module_abs_kME','cis_rbp_motifs','uniprot_acc','consequence_summary','liveScore');
+    cols.push('splicelink_module','module_abs_kME','cis_rbp_motifs','uniprot_acc','consequence_summary','liveScore');
     const lines = [cols.join('\\t')];
     rows.forEach(r => lines.push(cols.map(c => c === 'liveScore' ? r.liveScore.toFixed(4) : String(r[c] ?? '')).join('\\t')));
     const blob = new Blob([lines.join('\\n')], { type: 'text/tab-separated-values' });
@@ -1905,7 +1905,7 @@ def _render_candidate_workbench_html(
       dual: scored.filter(r => !r.deg_independent).length,
       domain: scored.filter(r => r.has_domain).length,
       nmd: scored.filter(r => r.has_nmd).length,
-      hub: scored.filter(r => r.splicenet_module && r.module_abs_kME >= 0.55).length,
+      hub: scored.filter(r => r.splicelink_module && r.module_abs_kME >= 0.55).length,
       reversed: scored.filter(r => r.isReversed).length,
       concordant: scored.filter(r => r.isConcordant).length,
     };
@@ -1920,7 +1920,7 @@ def _render_candidate_workbench_html(
       ['dual', `Dual DEG+DAS (${counts.dual})`],
       ['domain', `UniProt Domain Altered (${counts.domain})`],
       ['nmd', `50-nt EJC NMD Switch (${counts.nmd})`],
-      ['hub', `SpliceNet Hub (${counts.hub})`],
+      ['hub', `SpliceLink Hub (${counts.hub})`],
       ...(multi ? [
         ['reversed', `Reversed / Rescued in B (${counts.reversed})`],
         ['concordant', `Concordant in B (${counts.concordant})`],
@@ -1931,7 +1931,7 @@ def _render_candidate_workbench_html(
       ['w_dpsi', '|ΔPSI| & Precision'],
       ...(hasMl ? [['w_ortho', 'Orthogonal Callers (SUPPA/DEX/DTU)']] : []),
       ['w_conc', multi ? 'Multi-Contrast Concordance' : 'DEG-Independence'],
-      ['w_net', 'SpliceNet Hub |kME|'],
+      ['w_net', 'SpliceLink Hub |kME|'],
       ['w_mot', 'SpliceTrace Cis-RBP Motif'],
       ['w_prot', 'UniProt Domain & NMD'],
     ];
@@ -2026,7 +2026,7 @@ def _render_candidate_workbench_html(
                   <td>${fmtP(r.fdr)}</td>
                   ${hasMl ? `<td>${renderOrthoPills(r, false)}</td>` : ''}
                   <td>${r.host_log2fc >= 0 ? '+' : ''}${r.host_log2fc.toFixed(2)} ${r.deg_independent ? '<small style="color:#64748b">(non-DEG)</small>' : '<small style="color:#b83a4b">(DEG)</small>'}</td>
-                  <td>${r.splicenet_module ? `<strong>${esc(r.splicenet_module)}</strong> (${r.module_abs_kME.toFixed(2)})` : '—'}</td>
+                  <td>${r.splicelink_module ? `<strong>${esc(r.splicelink_module)}</strong> (${r.module_abs_kME.toFixed(2)})` : '—'}</td>
                   <td><small>${esc(r.cis_rbp_motifs || '—')}</small></td>
                   <td><small style="color:${r.has_nmd ? '#b83a4b' : '#051c2c'};font-weight:${r.has_nmd || r.has_domain ? 600 : 400}">${esc(r.consequence_summary)}</small></td>
                   <td><strong>${r.liveScore.toFixed(2)}</strong></td>
@@ -2073,7 +2073,7 @@ def _render_candidate_workbench_html(
             <div class="kwb-track full">
               <div class="kwb-track-title">
                 <span>TRACK 3 · POSITIONAL RBP CIS-MOTIF &amp; LIVE RNA SEQUENCE SCANNER</span>
-                <small style="color:#64748b;text-transform:none">${activeCand.splicenet_module ? `Co-Splicing Module ${esc(activeCand.splicenet_module)} (|kME|=${activeCand.module_abs_kME.toFixed(2)})` : 'Cis-regulatory motif evidence'}</small>
+                <small style="color:#64748b;text-transform:none">${activeCand.splicelink_module ? `Co-Splicing Module ${esc(activeCand.splicelink_module)} (|kME|=${activeCand.module_abs_kME.toFixed(2)})` : 'Cis-regulatory motif evidence'}</small>
               </div>
               <div style="margin-bottom:8px">
                 ${motifBadges.length

@@ -1,5 +1,5 @@
 """Non-Circular Multi-Community Spatial Halo & Force-Relaxed Hub-Spoke Co-Splicing Network
-for Katana-PRISM Chapter 06 (`Bulk` SpliceNet & `Single-Cell` scSpliceNet).
+for Katana-PRISM Chapter 06 (`Bulk` SpliceLink & `Single-Cell` scSpliceLink).
 
 Replaces legacy circular `network_views._write_browser` with:
 1. Self-contained offline `SPLICE_NETWORK_EXPLORER.html` featuring:
@@ -256,7 +256,7 @@ def _compute_real_edges(
     return [[i, j, round(min(1.0, w), 4), round(rs, 4)] for w, i, j, rs in cand_fb[:max_edges]]
 
 
-def build_chapter6_splicenet_suite(
+def build_chapter6_splicelink_suite(
     mod_df_raw: pd.DataFrame,
     scores_df_raw: pd.DataFrame | None,
     samples_list: list[dict[str, Any]],
@@ -579,7 +579,7 @@ def build_chapter6_splicenet_suite(
     scope_cid = comparison_ids[0] if (comparison_ids and len(comparison_ids) == 1) else "all"
     scope_meta = {
         "scope_slug": scope_slug or "cohort",
-        "scope_title": scope_title or ("scSpliceNet — Population co-splicing network" if is_single_cell else "SpliceNet — Whole-study co-splicing network"),
+        "scope_title": scope_title or ("scSpliceLink — Population co-splicing network" if is_single_cell else "SpliceLink — Whole-study co-splicing network"),
         "comparison_ids": list(comparison_ids or []),
     }
 
@@ -598,11 +598,11 @@ def build_chapter6_splicenet_suite(
             rec["comparison_ids"] = list(comparison_ids)
         return rec
 
-    tables.append(_net_table(f"SpliceNet co-splicing module assignments (all events & kME){scope_lbl}", "programs.splicenet", df, tbl_dir / "module_assignments_complete.tsv"))
-    tables.append(_net_table(f"SpliceNet module omnibus & contrast associations (ΔME, P, BH FDR){scope_lbl}", "programs.splicenet_associations", assoc_df, tbl_dir / "module_associations_complete.tsv"))
-    tables.append(_net_table(f"SpliceNet sample/donor module eigengene scores{scope_lbl}", "programs.splicenet_scores", scores_out, tbl_dir / "module_eigengene_scores.tsv"))
+    tables.append(_net_table(f"SpliceLink co-splicing module assignments (all events & kME){scope_lbl}", "programs.splicelink", df, tbl_dir / "module_assignments_complete.tsv"))
+    tables.append(_net_table(f"SpliceLink module omnibus & contrast associations (ΔME, P, BH FDR){scope_lbl}", "programs.splicelink_associations", assoc_df, tbl_dir / "module_associations_complete.tsv"))
+    tables.append(_net_table(f"SpliceLink sample/donor module eigengene scores{scope_lbl}", "programs.splicelink_scores", scores_out, tbl_dir / "module_eigengene_scores.tsv"))
     if not ora_df.empty:
-        tables.append(_net_table(f"SpliceNet deduplicated host-gene GO & KEGG pathway enrichment{scope_lbl}", "programs.splicenet_pathways", ora_df, tbl_dir / "module_go_kegg_enrichment.tsv"))
+        tables.append(_net_table(f"SpliceLink deduplicated host-gene GO & KEGG pathway enrichment{scope_lbl}", "programs.splicelink_pathways", ora_df, tbl_dir / "module_go_kegg_enrichment.tsv"))
 
     wrote_edges = False
     if edges_df is not None and not edges_df.empty:
@@ -617,9 +617,9 @@ def build_chapter6_splicenet_suite(
         if "weight" in ed_out.columns:
             ed_out = ed_out.assign(_aw=pd.to_numeric(ed_out["weight"], errors="coerce").abs().fillna(0.0)).sort_values("_aw", ascending=False).drop(columns=["_aw"])
         ed_out = ed_out.head(15000).reset_index(drop=True)
-        ed_pq = tbl_dir / "splicenet_edges.parquet"
+        ed_pq = tbl_dir / "splicelink_edges.parquet"
         ed_out.to_parquet(ed_pq, index=False, compression="zstd")
-        tables.append(_net_table(f"SpliceNet topological co-splicing edges{scope_lbl}", "programs.splicenet_edges", ed_out, ed_pq))
+        tables.append(_net_table(f"SpliceLink topological co-splicing edges{scope_lbl}", "programs.splicelink_edges", ed_out, ed_pq))
         wrote_edges = True
 
     # Build graphs (`ALL` + per-module) with unique-gene hub deduplication
@@ -727,9 +727,9 @@ def build_chapter6_splicenet_suite(
                             fb_edges.append({"event_a": ea, "event_b": eb, "weight": round(w_v, 4), "correlation": round(r_v, 4)})
         if fb_edges:
             ed_fb = pd.DataFrame(fb_edges).sort_values("weight", ascending=False).head(15000).reset_index(drop=True)
-            ed_pq = tbl_dir / "splicenet_edges.parquet"
+            ed_pq = tbl_dir / "splicelink_edges.parquet"
             ed_fb.to_parquet(ed_pq, index=False, compression="zstd")
-            tables.append(_net_table(f"SpliceNet topological co-splicing edges{scope_lbl}", "programs.splicenet_edges", ed_fb, ed_pq))
+            tables.append(_net_table(f"SpliceLink topological co-splicing edges{scope_lbl}", "programs.splicelink_edges", ed_fb, ed_pq))
 
     # Event PSI usage trajectories for all hub nodes across `ALL` and per-module graphs
     all_hub_eids = set()
@@ -765,7 +765,7 @@ def build_chapter6_splicenet_suite(
                     })
 
     net_payload = {
-        "engine": "Katana-SC-SpliceNet · Hybrid Single-Cell Co-Splicing Network" if is_single_cell else "Katana-SpliceNet · ExcessBioVar Co-Splicing Network",
+        "engine": "Katana-SC-SpliceLink · Hybrid Single-Cell Co-Splicing Network" if is_single_cell else "Katana-SpliceLink · ExcessBioVar Co-Splicing Network",
         "is_single_cell": is_single_cell,
         "modules": modules_json,
         "samples": [{"sample_id": u, "condition": cond_by_unit.get(u, "")} for u in valid_units],
@@ -795,13 +795,13 @@ def build_chapter6_splicenet_suite(
     explorer_html_path = brw_dir / "SPLICE_NETWORK_EXPLORER.html"
     explorer_html_path.write_text(_render_network_explorer_html(net_payload), encoding="utf-8")
     br_rec: dict[str, Any] = {
-        "id": f"{scope_slug}-splicenet-spatial-network" if scope_slug else "splicenet-spatial-network",
+        "id": f"{scope_slug}-splicelink-spatial-network" if scope_slug else "splicelink-spatial-network",
         "contrast_id": "all",
         "whole_study": bool(whole_study),
         "title": scope_title or (
-            "scSpliceNet — Multi-community co-splicing network | all donors & populations"
+            "scSpliceLink — Multi-community co-splicing network | all donors & populations"
             if is_single_cell else
-            "SpliceNet — Multi-community co-splicing network | all study samples & conditions"
+            "SpliceLink — Multi-community co-splicing network | all study samples & conditions"
         ),
         "source": explorer_html_path.relative_to(outdir).as_posix(),
     }
@@ -911,22 +911,22 @@ def _render_static_module_overview(
     ax1.set_xlabel("Assigned Co-Splicing Events (Blue = BH FDR ≤ 0.05)", fontsize=8.8, color=ED_NAVY)
     ax1.set_title("B. Module Size & Condition Significance", loc="left", fontsize=10.4, fontweight="bold", color=ED_NAVY)
 
-    png_p = fig_dir / "splicenet_module_overview.png"
+    png_p = fig_dir / "splicelink_module_overview.png"
     svg_p = _save_fig(fig, png_p)
-    plot_tsv = tbl_dir / "splicenet_module_overview_plot_data.tsv"
+    plot_tsv = tbl_dir / "splicelink_module_overview_plot_data.tsv"
     pd.DataFrame(modules_json).to_csv(plot_tsv, sep="\t", index=False)
 
     ov_rec: dict[str, Any] = {
-        "id": f"{panel_id_prefix}splicenet-module-overview",
+        "id": f"{panel_id_prefix}splicelink-module-overview",
         "chapter": 6,
         "contrast_id": "all",
-        "title": ("Katana-SC-SpliceNet" if is_single_cell else "Katana-SpliceNet")
+        "title": ("Katana-SC-SpliceLink" if is_single_cell else "Katana-SpliceLink")
         + " module eigengene structure & condition significance"
         + (f" | {title_suffix}" if title_suffix else ""),
         "caption": "Left: standardized module eigengene scores across biological replicate units. Right: assigned splicing events, unique host genes, and BH FDR significance.",
         "image": png_p.relative_to(outdir).as_posix(),
         "svg": svg_p.relative_to(outdir).as_posix(),
-        "metadata": {"analysis_id": "programs.splicenet"},
+        "metadata": {"analysis_id": "programs.splicelink"},
         "data_links": [{"role": "plot_data", "label": "Module summary & FDR data (TSV)", "path": plot_tsv.relative_to(outdir).as_posix(), "unit": "splicing_module", "contrast_id": "all", "policy": None}],
     }
     if comparison_ids:
@@ -1003,14 +1003,14 @@ def _render_static_contrast_forest(
     png_p = fig_dir / f"{slug}_module_contrast_forest.png"
     svg_p = _save_fig(fig, png_p)
     panels.append({
-        "id": f"{slug}-splicenet-forest",
+        "id": f"{slug}-splicelink-forest",
         "chapter": 6,
         "contrast_id": cid,
         "title": panel_title,
         "caption": panel_caption,
         "image": png_p.relative_to(outdir).as_posix(),
         "svg": svg_p.relative_to(outdir).as_posix(),
-        "metadata": {"analysis_id": "programs.splicenet"},
+        "metadata": {"analysis_id": "programs.splicelink"},
         "data_links": [{"role": "plot_data", "label": "Contrast ΔME forest data (TSV)", "path": plot_tsv.relative_to(outdir).as_posix(), "unit": "splicing_module", "contrast_id": cid, "policy": None}],
     })
 
@@ -1061,10 +1061,10 @@ def _render_static_module_ora(
     ax.set_xlabel("−log10(Hypergeometric P) [Gene-Deduplicated Host Background · Blue = BH FDR ≤ 0.05]", fontsize=8.8, fontweight="bold", color=ED_NAVY)
     ax.set_title("Deduplicated Host-Gene GO & KEGG Pathway Enrichment Across Co-Splicing Modules", loc="left", fontsize=10.6, fontweight="bold", color=ED_NAVY)
 
-    png_p = fig_dir / "splicenet_module_ora_dotplot.png"
+    png_p = fig_dir / "splicelink_module_ora_dotplot.png"
     svg_p = _save_fig(fig, png_p)
     ora_rec: dict[str, Any] = {
-        "id": f"{panel_id_prefix}splicenet-module-ora",
+        "id": f"{panel_id_prefix}splicelink-module-ora",
         "chapter": 6,
         "contrast_id": "all",
         "title": "Deduplicated host-gene GO & KEGG enrichment across co-splicing modules"
@@ -1072,7 +1072,7 @@ def _render_static_module_ora(
         "caption": "Each host gene is counted at most once per module (eliminating multi-exon gene inflation); blue lollipops satisfy BH FDR ≤ 0.05.",
         "image": png_p.relative_to(outdir).as_posix(),
         "svg": svg_p.relative_to(outdir).as_posix(),
-        "metadata": {"analysis_id": "programs.splicenet"},
+        "metadata": {"analysis_id": "programs.splicelink"},
         "data_links": [{"role": "plot_data", "label": "Plotted module ORA terms (TSV)", "path": plot_tsv.relative_to(outdir).as_posix(), "unit": "module_pathway", "contrast_id": "all", "policy": None}],
     }
     if comparison_ids:
@@ -1087,7 +1087,7 @@ def _render_network_explorer_html(payload: dict[str, Any]) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Katana-SpliceNet · Interactive Multi-Community Co-Splicing Gene Network</title>
+<title>Katana-SpliceLink · Interactive Multi-Community Co-Splicing Gene Network</title>
 <style>
   :root {{
     --navy: #051c2c;
@@ -1783,10 +1783,10 @@ def _render_network_explorer_html(payload: dict[str, Any]) -> str:
       const el = document.getElementById('tbl-search');
       if (el) {{ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }}
     }});
-    document.getElementById('dl-assoc')?.addEventListener('click', () => downloadTsv('SpliceNet_Associations.tsv', ['module','kind','contrast_id','test_type','paired_subjects','effect','p_value','q_value'], DATA.associations));
-    document.getElementById('dl-genes')?.addEventListener('click', () => downloadTsv('SpliceNet_Hub_Genes.tsv', ['module','gene_symbol','gene_id','event_type','events_in_module','max_abs_kME'], DATA.genes));
-    document.getElementById('dl-events')?.addEventListener('click', () => downloadTsv('SpliceNet_Events.tsv', ['module','gene_symbol','event_type','event_key','kME'], DATA.members));
-    document.getElementById('dl-pathways')?.addEventListener('click', () => downloadTsv('SpliceNet_Pathways.tsv', ['module','ontology','pathway','overlap','p_value','q_BH','hit_genes'], DATA.pathways));
+    document.getElementById('dl-assoc')?.addEventListener('click', () => downloadTsv('SpliceLink_Associations.tsv', ['module','kind','contrast_id','test_type','paired_subjects','effect','p_value','q_value'], DATA.associations));
+    document.getElementById('dl-genes')?.addEventListener('click', () => downloadTsv('SpliceLink_Hub_Genes.tsv', ['module','gene_symbol','gene_id','event_type','events_in_module','max_abs_kME'], DATA.genes));
+    document.getElementById('dl-events')?.addEventListener('click', () => downloadTsv('SpliceLink_Events.tsv', ['module','gene_symbol','event_type','event_key','kME'], DATA.members));
+    document.getElementById('dl-pathways')?.addEventListener('click', () => downloadTsv('SpliceLink_Pathways.tsv', ['module','ontology','pathway','overlap','p_value','q_BH','hit_genes'], DATA.pathways));
 
     notifyHeight();
   }}

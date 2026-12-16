@@ -262,7 +262,7 @@ def _method_scope_table() -> pd.DataFrame:
                 ),
             },
             {
-                "method": "CoSpliceNet",
+                "method": "__EXTERNAL_COSPLICELINK_PEER__",
                 "comparison_class": "published domain comparator",
                 "input_contract": "time-course splicing plus RBP/motif information",
                 "head_to_head_status": "domain-specific only",
@@ -676,7 +676,7 @@ evidence.
 2. Event selection must use the discovery cohort only. External samples cannot tune event selection,
    module labels or network parameters.
 3. Exact WGCNA means the official R package. A Python soft-TOM approximation is never labelled WGCNA.
-4. WGCNA/Mantel, CoSpliceNet, Spycone and MAJIQ HET answer adjacent but non-identical questions.
+4. WGCNA/Mantel, __EXTERNAL_COSPLICELINK_PEER__, Spycone and MAJIQ HET answer adjacent but non-identical questions.
    Their published-domain reproductions are reported separately from the same-PSI head-to-head.
 5. External module preservation and biological enrichment support generalization; neither proves
    causal regulation.

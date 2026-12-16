@@ -95,7 +95,7 @@ export function SingleCellManifoldExplorer({projectId}: {projectId: string}) {
             <option value="cell_type">Cell Type / Population</option>
             <option value="donor_id">Biological Donor</option>
             {data.module_columns.map(mc => (
-              <option key={mc} value={mc}>SC-SpliceNet {mc.replace("module_", "")} Activity</option>
+              <option key={mc} value={mc}>SC-SpliceLink {mc.replace("module_", "")} Activity</option>
             ))}
             <option value="feature">Selected Gene Expression / Event PSI</option>
           </select>

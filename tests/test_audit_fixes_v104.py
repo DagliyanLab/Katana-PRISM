@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -21,7 +21,7 @@ for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "
 from katana_studio.report_builder import run_bulk, run_single_cell  # noqa: E402
 from scsplicetrace import protein_consequences as sc_pc  # noqa: E402
 from splicemanifold.ps_das import load_rmats_study  # noqa: E402
-from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
+from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
 from splicetrace import protein_consequences as st_pc  # noqa: E402
 from splicetrace.rmats_io import load_rmats_measurable_events  # noqa: E402
 from splicetrace.rna_forms import IndexedFasta  # noqa: E402
@@ -200,7 +200,7 @@ def test_bulk_malformed_manifest_json_and_whitespace_sample_order(tmp_path: Path
     with pytest.raises(ValueError, match="Malformed manifest.json"):
         run_bulk(outdir=tmp_path / "rep_malformed", bundle=bdir, fasta=fa_p, gtf=gtf_p)
 
-    # 2. Valid manifest with padded sample IDs strips cleanly so SpliceManifold & SpliceNet match 100%
+    # 2. Valid manifest with padded sample IDs strips cleanly so SpliceManifold & SpliceLink match 100%
     (bdir / "manifest.json").write_text(
         json.dumps({
             "comparisons": [{
@@ -297,7 +297,7 @@ def test_nextflow_splicemanifold_sc_and_subtype_forward_donor_col() -> None:
     mods_txt = (ROOT / "modules/local/katana_prism_modules.nf").read_text(encoding="utf-8")
     wf_txt = (ROOT / "workflows/katana_singlecell.nf").read_text(encoding="utf-8")
 
-    sm_sc_block = mods_txt.split("process SPLICEMANIFOLD_SC", 1)[1].split("process SCSPLICENET", 1)[0]
+    sm_sc_block = mods_txt.split("process SPLICEMANIFOLD_SC", 1)[1].split("process SCSPLICELINK", 1)[0]
     assert "val  donor_col" in sm_sc_block
     assert "${don_arg}" in sm_sc_block
     assert "params.sc_donor_col" in wf_txt.split("SPLICEMANIFOLD_SC(", 1)[1].split(")", 1)[0]

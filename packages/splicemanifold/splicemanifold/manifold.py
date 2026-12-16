@@ -1,6 +1,6 @@
 """Publication-grade Splicing Landscape Algorithms & Executive Renderers:
 
-1. Beyond-Jutils Precision-Shrunk PSI Z-Score Clustermap & PERMANOVA Confidence-Ellipse PCA:
+1. SpliceManifold Precision-Shrunk PSI Z-Score Clustermap & PERMANOVA Confidence-Ellipse PCA:
    - Addresses the 4 methodological flaws of Jutils (Yang et al., Bioinformatics 2021):
      (a) Avoids complete-case `dropna()` truncation via coverage-filtered Empirical-Bayes prior shrinkage
          `PSI_tilde_{e,s} = (N_{e,s} * PSI_{e,s} + kappa * mu_e) / (N_{e,s} + kappa)`.
@@ -1291,7 +1291,7 @@ def render_psi_pca(
     )
     ax_pca.legend(frameon=True, facecolor="#FFFFFF", framealpha=0.88, edgecolor="#E2E8F0", fontsize=8.0, loc="upper left")
 
-    # Panel B: Variance spectrum + Beyond-Jutils QC summary
+    # Panel B: Variance spectrum + SpliceManifold QC summary
     pcs = [f"PC{i+1}" for i in range(len(vexp))]
     cum = np.cumsum(vexp)
     ax_scree.bar(np.arange(len(vexp)), vexp, width=0.52, color=EDITORIAL_NAVY, label="Individual PC %")

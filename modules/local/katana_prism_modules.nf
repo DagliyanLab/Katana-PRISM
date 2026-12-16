@@ -1,15 +1,15 @@
-// Native nf-core DSL2 processes invoking Katana-PRISM's independent 1.0.0 analytical packages:
+// Native nf-core DSL2 processes invoking Katana-PRISM's independent 1.0.7 analytical packages:
 // Bulk RNA-seq:
 //   - SPLICEMANIFOLD : PS-DAS qualification + Empirical-Bayes PSI Clustermap / PERMANOVA PCA / Event-PSI UMAP (`splicemanifold`)
-//   - SPLICENET      : Excess-BioVar debiased signed TOM co-splicing network & hub modules (`splicenet`)
+//   - SPLICELINK      : Excess-BioVar debiased signed TOM co-splicing network & hub modules (`splicelink`)
 //   - SPLICETRACE         : Per-contrast 170-RBP PWM 11-channel splicing map, module bridge & 50-nt EJC NMD / UniProt consequences (`splicetrace`)
 //   - KATANA_CROSS_PARADIGM: Multi-paradigm resolver (rMATS × DEXSeq × SUPPA2 AF/AL × stageR DTU × GTF) (`katana-cross-paradigm`)
 //   - KATANA_REPORT       : 4-facet GO/KEGG ORA, MultiQC 5'->3' synthesis & SHA256-verified REPORT.html + REPORT.zip (`katana-report`)
 // Single-Cell Smart-seq3:
-//   - SPLICEMANIFOLD_SC, SCSPLICENET, SCSPLICETRACE, KATANA_REPORT_SC
+//   - SPLICEMANIFOLD_SC, SCSPLICELINK, SCSPLICETRACE, KATANA_REPORT_SC
 
 def prismPythonPathBlock(projDir) {
-    return "if [[ -d \"${projDir}/packages/katana_studio\" ]]; then export PYTHONPATH=\"${projDir}/packages/katana_studio:${projDir}/packages/splicemanifold:${projDir}/packages/splicenet:${projDir}/packages/splicetrace:${projDir}/packages/scsplicenet:${projDir}/packages/scsplicetrace:\${PYTHONPATH:-}\"; fi"
+    return "if [[ -d \"${projDir}/packages/katana_studio\" ]]; then export PYTHONPATH=\"${projDir}/packages/katana_studio:${projDir}/packages/splicemanifold:${projDir}/packages/splicelink:${projDir}/packages/splicetrace:${projDir}/packages/scsplicelink:${projDir}/packages/scsplicetrace:\${PYTHONPATH:-}\"; fi"
 }
 
 process SPLICEMANIFOLD {
@@ -41,7 +41,7 @@ process SPLICEMANIFOLD {
     """
 }
 
-process SPLICENET {
+process SPLICELINK {
     tag "${study_name}"
     label 'process_medium'
 
@@ -54,20 +54,20 @@ process SPLICENET {
     val  subsamples
 
     output:
-    path "splicenet_out", emit: results
+    path "splicelink_out", emit: results
     path "versions.yml" , emit: versions
 
     script:
     """
     ${prismPythonPathBlock(projectDir)}
-    splicenet \
+    splicelink \
         --bundle "${bundle}" \
         --rmats-mode "${rmats_mode}" \
         --min-module-size ${min_module_size} \
         --merge-cut-height ${merge_cut_height} \
         --subsamples ${subsamples} \
         --threads ${task.cpus} \
-        --output-dir splicenet_out \
+        --output-dir splicelink_out \
         --emit-versions-yml versions.yml \
         --process-name "${task.process}"
     """
@@ -83,7 +83,7 @@ process SPLICETRACE {
     path gtf
     val  species
     val  rmats_mode
-    path splicenet_dir
+    path splicelink_dir
     path bundle
 
     output:
@@ -91,7 +91,7 @@ process SPLICETRACE {
     path "versions.yml"                                        , emit: versions
 
     script:
-    def net_arg = splicenet_dir.name != 'NO_SPLICENET' ? "--splicenet-modules \"${splicenet_dir}/module_assignments.tsv\" --splicenet-scores \"${splicenet_dir}/module_scores.tsv\"" : ''
+    def net_arg = splicelink_dir.name != 'NO_SPLICELINK' ? "--splicelink-modules \"${splicelink_dir}/module_assignments.tsv\" --splicelink-scores \"${splicelink_dir}/module_scores.tsv\"" : ''
     def sp_val  = (species in ['human', 'mouse']) ? species : 'mouse'
     def mode_val = (rmats_mode ?: 'JCEC').toString().toUpperCase()
     def rmats_arg = rmats_dir.name != 'NO_RMATS_DIR' ? "--rmats \"${rmats_dir}\"" : ''
@@ -172,7 +172,7 @@ process KATANA_REPORT {
     val  das_fdr
     val  das_dpsi
     path splicemanifold_out
-    path splicenet_out
+    path splicelink_out
     path splicetrace_outs
     path cross_paradigm_out
 
@@ -185,7 +185,7 @@ process KATANA_REPORT {
 
     script:
     def sm_arg     = splicemanifold_out.name != 'NO_SPLICEMANIFOLD' ? "--splicemanifold-dir \"${splicemanifold_out}\"" : ''
-    def net_arg    = splicenet_out.name != 'NO_SPLICENET' ? "--splicenet-dir \"${splicenet_out}\"" : ''
+    def net_arg    = splicelink_out.name != 'NO_SPLICELINK' ? "--splicelink-dir \"${splicelink_out}\"" : ''
     def trace_list = [splicetrace_outs].flatten().findAll { it.name != 'NO_SPLICETRACE' }
     def trace_arg  = trace_list ? "--splicetrace-dirs " + trace_list.collect { "\"${it}\"" }.join(' ') : ''
     def cp_arg     = cross_paradigm_out.name != 'NO_CROSS_PARADIGM' ? "--cross-paradigm-dir \"${cross_paradigm_out}\"" : ''
@@ -254,7 +254,7 @@ process SPLICEMANIFOLD_SC {
     """
 }
 
-process SCSPLICENET {
+process SCSPLICELINK {
     tag "${study_name}"
     label 'process_medium'
 
@@ -268,7 +268,7 @@ process SCSPLICENET {
     val  donor_col
 
     output:
-    path "scsplicenet_out", emit: results
+    path "scsplicelink_out", emit: results
     path "versions.yml"   , emit: versions
 
     script:
@@ -278,7 +278,7 @@ process SCSPLICENET {
     """
     ${prismPythonPathBlock(projectDir)}
     export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus}
-    scsplicenet \
+    scsplicelink \
         --usage "${psi_matrix}" \
         --metadata "${cell_metadata}" \
         --event-genes "${event_genes}" \
@@ -287,7 +287,7 @@ process SCSPLICENET {
         ${don_arg} \
         --select-budget 1500 \
         --threads ${task.cpus} \
-        --out scsplicenet_out \
+        --out scsplicelink_out \
         --emit-versions-yml versions.yml \
         --process-name "${task.process}"
     """
@@ -310,7 +310,7 @@ process SCSPLICETRACE {
     val  donor_col
     val  numerator
     val  denominator
-    path scsplicenet_dir
+    path scsplicelink_dir
 
     output:
     path "scsplicetrace_out", emit: results
@@ -319,7 +319,7 @@ process SCSPLICETRACE {
     script:
     def sup_arg  = support_matrix.name != 'NO_SUPPORT' ? "--support ${support_matrix}" : ''
     def expr_arg = host_expression.name != 'NO_EXPRESSION' ? "--expression ${host_expression}" : ''
-    def net_arg  = scsplicenet_dir.name != 'NO_SCSPLICENET' ? "--splicenet-modules ${scsplicenet_dir}/scsplicenet_modules.tsv" : ''
+    def net_arg  = scsplicelink_dir.name != 'NO_SCSPLICELINK' ? "--splicelink-modules ${scsplicelink_dir}/scsplicelink_modules.tsv" : ''
     def don_arg  = donor_col ? "--donor-col \"${donor_col}\"" : ''
     def sp_val   = (species in ['human', 'mouse']) ? species : 'human'
     """
@@ -536,7 +536,7 @@ process KATANA_REPORT_SC {
     path host_expression
     path gtf
     path splicemanifold_dir
-    path scsplicenet_dir
+    path scsplicelink_dir
     path scsplicetrace_dir
     path subtypes_dirs
     val  species
@@ -559,7 +559,7 @@ process KATANA_REPORT_SC {
     def sup_arg  = support_matrix.name != 'NO_SUPPORT' ? "--support-matrix \"${support_matrix}\"" : ''
     def expr_arg = host_expression.name != 'NO_EXPRESSION' ? "--expression \"${host_expression}\"" : ''
     def sm_arg   = splicemanifold_dir.name != 'NO_SPLICEMANIFOLD' ? "--splicemanifold-dir \"${splicemanifold_dir}\"" : ''
-    def sn_arg   = scsplicenet_dir.name != 'NO_SCSPLICENET' ? "--scsplicenet-dir \"${scsplicenet_dir}\"" : ''
+    def sn_arg   = scsplicelink_dir.name != 'NO_SCSPLICELINK' ? "--scsplicelink-dir \"${scsplicelink_dir}\"" : ''
     def st_arg   = scsplicetrace_dir.name != 'NO_SCSPLICETRACE' ? "--scsplicetrace-dir \"${scsplicetrace_dir}\"" : ''
     def sub_list = [subtypes_dirs].flatten().findAll { it.name != 'NO_SUBTYPES' }
     def sub_arg  = sub_list ? "--subtypes-dirs " + sub_list.collect { "\"${it}\"" }.join(' ') : ''
@@ -832,7 +832,7 @@ process SC_SUBTYPE_DOWNSTREAM {
     N_EV=\$(awk 'NR>1{c++} END{print c+0}' "\${SM_DIR}/sc_events.tsv")
     if [[ "${do_net}" == "1" && "\${N_CELLS}" -ge 20 && "\${N_EV}" -ge 15 ]]; then
         export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus}
-        if scsplicenet \
+        if scsplicelink \
             --usage "\${SM_DIR}/sc_psi.tsv.gz" \
             --metadata "\${SM_DIR}/sc_cells.tsv" \
             --event-genes "\${SM_DIR}/sc_event_genes.tsv" \
@@ -841,9 +841,9 @@ process SC_SUBTYPE_DOWNSTREAM {
             ${don_arg} \
             --select-budget 1500 \
             --threads ${task.cpus} \
-            --out "${contrast_id}/scsplicenet"; then
-            if [[ -s "${contrast_id}/scsplicenet/scsplicenet_modules.tsv" ]]; then
-                NET_MOD_ARG="--splicenet-modules ${contrast_id}/scsplicenet/scsplicenet_modules.tsv"
+            --out "${contrast_id}/scsplicelink"; then
+            if [[ -s "${contrast_id}/scsplicelink/scsplicelink_modules.tsv" ]]; then
+                NET_MOD_ARG="--splicelink-modules ${contrast_id}/scsplicelink/scsplicelink_modules.tsv"
             fi
         fi
     fi
@@ -877,7 +877,7 @@ process SC_SUBTYPE_DOWNSTREAM {
     SN_REPORT_ARG=""
     ST_REPORT_ARG=""
     if [[ -d "${contrast_id}/splicemanifold" ]]; then SM_REPORT_ARG="--splicemanifold-dir ${contrast_id}/splicemanifold"; fi
-    if [[ -d "${contrast_id}/scsplicenet" ]]; then SN_REPORT_ARG="--scsplicenet-dir ${contrast_id}/scsplicenet"; fi
+    if [[ -d "${contrast_id}/scsplicelink" ]]; then SN_REPORT_ARG="--scsplicelink-dir ${contrast_id}/scsplicelink"; fi
     if [[ -d "${contrast_id}/scsplicetrace" ]]; then ST_REPORT_ARG="--scsplicetrace-dir ${contrast_id}/scsplicetrace"; fi
 
     katana-report single-cell \

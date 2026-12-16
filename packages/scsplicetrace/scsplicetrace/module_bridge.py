@@ -1,7 +1,7 @@
-"""Cross-Package Regulatory Bridge: Connect SpliceNet Co-Splicing Modules -> SpliceTrace 12-Channel Cis-Regulatory RBP Motifs.
+"""Cross-Package Regulatory Bridge: Connect SpliceLink Co-Splicing Modules -> SpliceTrace 12-Channel Cis-Regulatory RBP Motifs.
 
 Lives inside `splicetrace` (Bulk) and `scsplicetrace` (Single-Cell) because PWM sequence scanning
-requires `--fasta` and the bundled 1.0 RBP library (`621` PWMs), keeping `splicenet` pure matrix-only.
+requires `--fasta` and the bundled 1.0 RBP library (`621` PWMs), keeping `splicelink` pure matrix-only.
 """
 from __future__ import annotations
 
@@ -228,7 +228,7 @@ def annotate_rbp_expression_disambiguation(
     return out.drop(columns=["_exp_flag", "_fwer_tier", "_tie_score"])
 
 
-def bridge_splicenet_modules_to_rbps(
+def bridge_splicelink_modules_to_rbps(
     modules_df: pd.DataFrame,
     events_df: pd.DataFrame,
     fasta_path: Path | str,
@@ -244,9 +244,9 @@ def bridge_splicenet_modules_to_rbps(
     n_permutations: int = 999,
     seed: int = 20261118,
 ) -> pd.DataFrame:
-    """Deconvolve trans-acting RBP cis-regulators across SpliceNet co-splicing modules.
+    """Deconvolve trans-acting RBP cis-regulators across SpliceLink co-splicing modules.
 
-    Contrasts each non-grey module M_k against the cohort's complementary SpliceNet universe
+    Contrasts each non-grey module M_k against the cohort's complementary SpliceLink universe
     (preserving exact gene-block exchangeability among regulated splicing events without constitutive-exon
     population shift!) across 12 spatial cis-regulatory channels (`0-35`, `35-85`, `85-200`, `200-500 nt`
     upstream/downstream introns + `50-nt` flanking/cassette exon edges) with FWL sequence-composition
@@ -301,7 +301,7 @@ def bridge_splicenet_modules_to_rbps(
         return pd.DataFrame(columns=["module", "module_events", "module_genes", "RBP", "best_region", "kme_direction", "stat_Z", "nominal_P", "module_P_FWER"])
 
     if "comparison_id" not in merged.columns:
-        merged["comparison_id"] = "splicenet_bridge"
+        merged["comparison_id"] = "splicelink_bridge"
     try:
         import importlib as _imp
         _ef_fn = _imp.import_module(f"{__name__.split('.')[0]}.rna_forms").event_forms

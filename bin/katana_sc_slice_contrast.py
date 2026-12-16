@@ -147,7 +147,7 @@ def main() -> int:
             f"denominator={args.denominator!r}: {n_den_cells} cells)."
         )
 
-    # Restrict strictly to the two requested contrast arms so off-contrast groups never inflate eligibility or leak into scSpliceNet
+    # Restrict strictly to the two requested contrast arms so off-contrast groups never inflate eligibility or leak into scSpliceLink
     md = md.loc[m1_full | m2_full].reset_index(drop=True)
     m1 = md["condition"].astype(str).eq(str(args.numerator)).to_numpy()
     m2 = md["condition"].astype(str).eq(str(args.denominator)).to_numpy()

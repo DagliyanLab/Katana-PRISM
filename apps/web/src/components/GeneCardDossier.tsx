@@ -346,7 +346,7 @@ export function GeneCardDossier({
   const [weights, setWeights] = useState({
     w_dpsi: 1.0,
     w_isoform: 1.0,
-    w_splicenet: 1.0,
+    w_splicelink: 1.0,
     w_motif: 1.0,
     w_proteome: 1.5,
     deg_independent_only: false,
@@ -457,7 +457,7 @@ export function GeneCardDossier({
             {([
               ["w_dpsi", "|ΔPSI| Weight"],
               ["w_isoform", "DTU / DEXSeq / SUPPA2"],
-              ["w_splicenet", "SpliceNet |kME|"],
+              ["w_splicelink", "SpliceLink |kME|"],
               ["w_motif", "Cis-RBP Motif"],
               ["w_proteome", "UniProt / NMD"],
             ] as const).map(([key, label]) => (

@@ -13,7 +13,7 @@ from scsplicetrace.extensible_db import (
 )
 from scsplicetrace.fast_accel import HAS_NUMBA, configure_server_threads, fast_score_mean_log_odds
 from scsplicetrace.library import CuratedMotifLibrary, load_bundled_human_rbp_library
-from scsplicetrace.module_bridge import bridge_splicenet_modules_to_rbps
+from scsplicetrace.module_bridge import bridge_splicelink_modules_to_rbps
 from scsplicetrace.protein_consequences import (
     load_bundled_uniprot_domains,
     load_gtf_coding_transcripts,
@@ -61,7 +61,7 @@ __all__ = [
     "load_bundled_uniprot_domains",
     "load_gtf_coding_transcripts",
     "trace_protein_and_nmd_consequences",
-    "bridge_splicenet_modules_to_rbps",
+    "bridge_splicelink_modules_to_rbps",
 ]
 
 try:

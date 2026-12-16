@@ -161,7 +161,7 @@ export function LiveOraWorkbench({
           ["deg_sig", "Significant DEG Genes"],
           ["splicing_only", "Splicing-Only Decoupled (Non-DEG)"],
           ["dual_deg_das", "Dual Regulated (DEG + PS-DAS)"],
-          ["module:M1", "SpliceNet M1 Hubs"],
+          ["module:M1", "SpliceLink M1 Hubs"],
           ["custom", "Custom Gene Symbols"],
         ] as const).map(([id, lbl]) => (
           <button

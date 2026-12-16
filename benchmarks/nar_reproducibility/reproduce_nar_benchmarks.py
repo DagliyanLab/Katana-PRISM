@@ -7,10 +7,10 @@ Reproduces & verifies:
   2. Exact `GRCh38` `HepG2` IDR `eCLIP` and neuronal `PTBP2` `CLIP` whole-event and `+-35 nt` motif-locus
      conditional MLE Fisher odds ratios and exact 95% confidence intervals.
   3. Real `GSE122380` (`N = 297` libraries, `19` donors x `16` days, strict GENCODE v28 paired `M1–M4`)
-     `SpliceNet -> SpliceTrace` `12`-channel module-to-RBP regulatory bridge (`676` rows across `4,310` valid
+     `SpliceLink -> SpliceTrace` `12`-channel module-to-RBP regulatory bridge (`676` rows across `4,310` valid
      junctions; `15` study-FWER hits across `12` dev RBPs / `3` families; `0` M3/M4 FPs), `6`-method `50`-trial matched
      study-wide `Holm <= 0.05` null calibration (`0.0%` vs `22.0%–52.0%`), `625` coding proteome/NMD candidates
-     (`354` bridged + `271` `M3/M4` orphan), and unified `128`-gene common-control `SpliceNet` evaluation plus
+     (`354` bridged + `271` `M3/M4` orphan), and unified `128`-gene common-control `SpliceLink` evaluation plus
      `AR(1)`-calibrated paired-donor Early-vs-Late PERMANOVA (`P = 0.0001`).
   4. `GSE270928` Smart-seq3 dual-denominator retention (`0/1,000` shared HVIs; `327/66,391` multi-isoform transcripts via
      `kallisto v0.46.1`), `7`-mouse cross-tissue `Tabula Muris` `70`-split calibration & real-anchored `sigma_het` sweep,
@@ -42,7 +42,7 @@ _CANDIDATE_ROOTS = [
     *_SCRIPT_DIR.parents[2:],
 ]
 for _root in _CANDIDATE_ROOTS:
-    for _pkg in ("splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace"):
+    for _pkg in ("splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace"):
         for _base in (_root / "packages" / _pkg, _root / _pkg, _root):
             if (_base / _pkg / "__init__.py").is_file():
                 if str(_base) not in sys.path:
@@ -55,15 +55,15 @@ from scipy.stats import fisher_exact, mannwhitneyu, norm
 from statsmodels.stats.multitest import multipletests
 
 from splicemanifold.ps_das import parse_number_list, qualify_ps_das_events
-from splicenet.evaluation import score_modules
-from splicenet.network import fit_splicenet
-from splicenet.qc_and_selection import select_events, unit_robust_audit
+from splicelink.evaluation import score_modules
+from splicelink.network import fit_splicelink
+from splicelink.qc_and_selection import select_events, unit_robust_audit
 from splicetrace.continuous_rescue import run_bulk_continuous_rescue
 from splicetrace.fast_accel import configure_server_threads, fast_score_mean_log_odds
 from splicetrace.library import load_bundled_human_rbp_library
 from splicetrace.module_bridge import (
     annotate_rbp_expression_disambiguation,
-    bridge_splicenet_modules_to_rbps,
+    bridge_splicelink_modules_to_rbps,
     parse_rbp_expression_reference,
 )
 from splicetrace.rmats_io import _standardize_rmats_df
@@ -83,7 +83,7 @@ def exact_or_and_ci(a: int, b: int, c: int, d: int) -> tuple[float, float, float
 
 
 def run_encode_bridge_benchmark(splicetools_dir: Path, hg38_fasta: Path, out_dir: Path, rbp_expr_tsv: Path | None = None) -> pd.DataFrame:
-    """Reproduce the 16-library ENCODE SpliceNet -> 12-channel (distal=500) SpliceTrace module bridge."""
+    """Reproduce the 16-library ENCODE SpliceLink -> 12-channel (distal=500) SpliceTrace module bridge."""
     configure_server_threads(0)
     lib = load_bundled_human_rbp_library(species="human")
     contigs = set(IndexedFasta(hg38_fasta).index.keys())
@@ -137,14 +137,14 @@ def run_encode_bridge_benchmark(splicetools_dir: Path, hg38_fasta: Path, out_dir
 
     masked_u, audit_u = unit_robust_audit(usage_df, meta_df, support_df)
     sel_u, _ = select_events(masked_u, audit_u, feature_cap=5000, ranking_metric="excess_bio_variance")
-    assign_df = fit_splicenet(sel_u, None, power=0, min_module_size=20, backend="python")
+    assign_df = fit_splicelink(sel_u, None, power=0, min_module_size=20, backend="python")
     scores_df, _, _, _ = score_modules(sel_u, assign_df)
 
     net_ev_df = idx_cohorts["SRSF1"].reset_index()
     net_ev_df = net_ev_df[net_ev_df["event_id"].isin(set(assign_df["event_key"]))].copy()
     expr_df = pd.read_csv(rbp_expr_tsv, sep="\t") if rbp_expr_tsv else None
 
-    bridge_df = bridge_splicenet_modules_to_rbps(
+    bridge_df = bridge_splicelink_modules_to_rbps(
         assign_df, net_ev_df, hg38_fasta, lib,
         extract_rna_fn=extract_event_rna, score_odds_fn=fast_score_mean_log_odds,
         distal_intron_nt=500, min_module_events=20, n_permutations=999, seed=20261119,
@@ -247,7 +247,7 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert [round(float(x), 2) for x in het_real["perm_exchangeable_FWER05_pct"]] == [5.0, 11.0, 8.0]
     assert [round(float(x), 2) for x in het_real["rademacher_hc_FWER05_pct"]] == [2.25, 5.0, 5.25]
 
-    # 3. Multi-donor GSE122380 SpliceNet (unified 128-gene common-control pool), bulk manifold, GEUVADIS, GSE62669, Regulatory Bridge & 50-trial null benchmark
+    # 3. Multi-donor GSE122380 SpliceLink (unified 128-gene common-control pool), bulk manifold, GEUVADIS, GSE62669, Regulatory Bridge & 50-trial null benchmark
     f3d = _read("fig3d_gse122380_fair_wgcna_and_djexpress.tsv")
     assert len(f3d) == 14 and "evaluable_coherence_donors" in f3d.columns
     ref_sub = f3d[f3d["method"].eq("Locked_CoSplice_v4_3_3")].set_index("budget")
@@ -255,7 +255,7 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert abs(float(ref_sub.loc[1000, "median_coherence_gap"]) - 0.3654) < 1e-3
     assert abs(float(ref_sub.loc[2000, "median_coherence_gap"]) - 0.3495) < 1e-3
     assert abs(float(ref_sub.loc[5000, "median_coherence_gap"]) - 0.3097) < 1e-3
-    py_sub = f3d[f3d["method"].eq("Pure_Python_SpliceNet")].set_index("budget")
+    py_sub = f3d[f3d["method"].eq("Pure_Python_SpliceLink")].set_index("budget")
     assert list(py_sub.loc[[1000, 2000, 5000], "evaluable_coherence_donors"].astype(int)) == [19, 19, 19]
     assert abs(float(py_sub.loc[1000, "median_coherence_gap"]) - 0.1491) < 1e-3
     assert abs(float(py_sub.loc[2000, "median_coherence_gap"]) - 0.0760) < 1e-3
@@ -270,21 +270,21 @@ def verify_bundled_tables(tables_path: Path) -> None:
 
     f3_per = _read("fig3d_gse122380_per_donor_5000.tsv")
     assert len(f3_per) == 76 and f3_per["donor"].nunique() == 19
-    assert {"Locked_CoSplice_v4_3_3", "Pure_Python_SpliceNet", "Standard_WGCNA_SameUsageRatio", "Peer_DJExpress_JCNA1pass"}.issubset(set(f3_per["method"]))
+    assert {"Locked_CoSplice_v4_3_3", "Pure_Python_SpliceLink", "Standard_WGCNA_SameUsageRatio", "Peer_DJExpress_JCNA1pass"}.issubset(set(f3_per["method"]))
     piv_per = f3_per.pivot(index="donor", columns="method", values="coherence_gap")
-    assert int((piv_per["Pure_Python_SpliceNet"] > piv_per["Peer_DJExpress_JCNA1pass"]).sum()) == 7
-    assert int((piv_per["Pure_Python_SpliceNet"] > piv_per["Standard_WGCNA_SameUsageRatio"]).sum()) == 19
+    assert int((piv_per["Pure_Python_SpliceLink"] > piv_per["Peer_DJExpress_JCNA1pass"]).sum()) == 7
+    assert int((piv_per["Pure_Python_SpliceLink"] > piv_per["Standard_WGCNA_SameUsageRatio"]).sum()) == 19
     assert int((piv_per["Locked_CoSplice_v4_3_3"] > piv_per["Peer_DJExpress_JCNA1pass"]).sum()) == 19
 
     geuv = _read("geuvadis_464donors_matched_events_summary.tsv").set_index("method")
     assert len(geuv) == 8 and abs(float(geuv.loc["raw_WGCNA", "mean_heldout_top_r"]) - 0.689458) < 1e-4
 
-    g62 = _read("fig2_gse62669_splicenet_vs_wgcna_mantel.tsv").set_index("method")
+    g62 = _read("fig2_gse62669_splicelink_vs_wgcna_mantel.tsv").set_index("method")
     assert int(g62.loc["Historical_CoSplice_v1", "non_grey_modules"]) == 2
     assert abs(float(g62.loc["Peer_Mantel_CoSplicEx", "fixed_feature_subsample_ARI_median"]) - 0.8130) < 1e-3
     cf3e = _read("fig3e_gse122380_crossfold_stability.tsv")
     assert len(cf3e) == 6
-    cf_py = cf3e[cf3e["method"].eq("Katana_PRISM_SpliceNet")].set_index("budget")["cross_fold_ARI_median"]
+    cf_py = cf3e[cf3e["method"].eq("Katana_PRISM_SpliceLink")].set_index("budget")["cross_fold_ARI_median"]
     cf_wg = cf3e[cf3e["method"].eq("Standard_WGCNA_SameUsageRatio")].set_index("budget")["cross_fold_ARI_median"]
     assert np.allclose(cf_py.loc[[1000, 2000, 5000]].astype(float), [0.8306, 0.7514, 0.5692], atol=1e-3)
     assert np.allclose(cf_wg.loc[[1000, 2000, 5000]].astype(float), [0.6925, 0.5816, 0.4141], atol=1e-3)
@@ -307,9 +307,9 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert len(mg_s) == 5 and int(mg_s.loc["Full_strict_GENCODE_representative", "cardiac_families_detected"]) == 3
     assert int(mg_s.loc["Unique_GENCODE_geometry_only", "evaluated_junctions"]) == 3560
 
-    eig = _read("fig4_splicenet_module_eigengenes_297samples.tsv")
+    eig = _read("fig4_splicelink_module_eigengenes_297samples.tsv")
     assert len(eig) == 297 and eig["biological_sample_id"].nunique() == 19 and {"M1", "M2", "M3", "M4"}.issubset(eig.columns)
-    prot_gse = _read("fig4_splicenet_module_proteome_consequences.tsv", low_memory=False)
+    prot_gse = _read("fig4_splicelink_module_proteome_consequences.tsv", low_memory=False)
     assert len(prot_gse) == 827 and prot_gse["event_id"].nunique() == 827
 
     flows = _read("fig4_causal_alluvial_flows.tsv")
@@ -333,12 +333,12 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert abs(float(prism_4d["per_mod_fwer05_b4999_null_50trial_FPR_pct"]) - 10.0) < 1e-4
     assert abs(float(prism_4d["bh05_study_b4999_null_50trial_FPR_pct"]) - 2.0) < 1e-4
     assert abs(float(prism_4d["bh05_permod_b4999_null_50trial_FPR_pct"]) - 16.0) < 1e-4
-    mwu_4d = f4d.loc["SpliceNet + Unadjusted MWU"]
+    mwu_4d = f4d.loc["SpliceLink + Unadjusted MWU"]
     assert abs(float(mwu_4d["fwer05_null_50trial_familywise_FPR_pct"]) - 52.0) < 1e-4
     assert int(mwu_4d["fwer05_developmental_rbps_called"]) == 22 and int(mwu_4d["fwer05_donor_null_M3_M4_fp_rbps"]) == 0
     assert int(mwu_4d["bh05_developmental_rbps_called"]) == 52 and int(mwu_4d["bh05_donor_null_M3_M4_fp_rbps"]) == 10
     assert abs(float(f4d.loc["Raw-Variance WGCNA + Unadjusted MWU", "fwer05_null_50trial_familywise_FPR_pct"]) - 22.0) < 1e-4
-    for pooled_m in ["Whole-Pool SpliceTrace (No SpliceNet)", "Pooled rMAPS-style Wilcoxon", "Pooled Unmatched MWU (Matt-style)"]:
+    for pooled_m in ["Whole-Pool SpliceTrace (No SpliceLink)", "Pooled rMAPS-style Wilcoxon", "Pooled Unmatched MWU (Matt-style)"]:
         assert int(f4d.loc[pooled_m, "evaluated_events"]) == 3043
 
     # 4. Single-cell Smart-seq2/3 benchmarks (GSE270928, Tabula Muris, Tasic, Longcell)
@@ -369,13 +369,13 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert int(slam_any[slam["condition"].eq("Ctrl")].sum()) == 18 and int(slam_any[~slam["condition"].eq("Ctrl")].sum()) == 90
     assert int(slam.loc[slam["condition"].eq("Ctrl"), "event_psi"].notna().sum()) == 7 and int(slam.loc[~slam["condition"].eq("Ctrl"), "event_psi"].notna().sum()) == 69
 
-    tas = _read("fig5e_tasic_71mice_scsplicenet_vs_pooled_acorde.tsv")
+    tas = _read("fig5e_tasic_71mice_scsplicelink_vs_pooled_acorde.tsv")
     tas_w = tas[tas["scope"].eq("within_animal_cell_type") & tas["endpoint"].eq("observed_usage")].groupby("method")["heldout_correlation"].mean()
     assert abs(float(tas_w["SC_CoSplice_v2_precision_EB"]) - 0.006448) < 2e-5
     assert abs(float(tas_w["usage_pooled"]) - 0.005586) < 2e-5
     assert abs(float(tas_w["acorde_percentile_native"]) - 0.002221) < 2e-5
 
-    sc_mod_df = _read("fig5e_gse270928_scsplicenet_modules.tsv")
+    sc_mod_df = _read("fig5e_gse270928_scsplicelink_modules.tsv")
     assert sc_mod_df["module"].value_counts().to_dict() == {"M1": 123, "M2": 113, "M3": 72, "M0": 42}
     sc_mod = sc_mod_df.set_index("event_id")["module"].to_dict()
     sc_br = _read("fig5e_gse270928_sc_module_rbp_bridge.tsv")
@@ -441,7 +441,7 @@ def verify_bundled_tables(tables_path: Path) -> None:
     assert len(s7b2) == 18 and float(s7b2["FWL_standardized_design_cond_number"].max()) < 10.0
     assert list(s7b2.loc[f2c_idx.index, "Full13ch_GeneBlock_sig"].astype(int)) == list(f2c_idx["cont_sig_rbps_fwer05"].astype(int))
     assert np.allclose(s7b2.loc[pos_cases, "Full13ch_GeneBlock_exact_P_FWER"].astype(float), f2c_idx.loc[pos_cases, "cont_exact_P_FWER"].astype(float), atol=1e-6)
-    s7c = _read("tableS7c_splicenet_biweight_tail_sensitivity.tsv")
+    s7c = _read("tableS7c_splicelink_biweight_tail_sensitivity.tsv")
     s7c_bicor = s7c[~s7c["configuration"].str.contains("Pearson")]
     assert float(s7c_bicor["GSE62669_N60_partition_ARI_vs_default"].min()) > 0.92
     assert float(s7c_bicor["GSE122380_N297_partition_ARI_vs_default"].min()) > 0.92

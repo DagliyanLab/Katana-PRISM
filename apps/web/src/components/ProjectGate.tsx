@@ -23,12 +23,12 @@ const WORKFLOW_MODES: Array<{
   {
     title: "Portable Report · Folder or REPORT.zip",
     badge: "INTERACTIVE WORKSPACE · BULK & SC",
-    desc: "Explore completed reports with live GO+KEGG ORA, Beyond-Jutils PSI PCA/UMAP, and 4-Track GeneCards",
+    desc: "Explore completed reports with live GO+KEGG ORA, SpliceManifold PSI PCA/UMAP, and 4-Track GeneCards",
     targetMode: "report",
   },
   {
     title: "Standalone Bulk Inputs · rMATS + DEG",
-    badge: "PYTHON PACKAGE · PS-DAS & SPLICENET",
+    badge: "PYTHON PACKAGE · PS-DAS & SPLICELINK",
     desc: "Register existing rMATS, DESeq2, DEXSeq, and MultiQC tables directly without rerunning alignment",
     targetMode: "new",
   },
@@ -107,7 +107,7 @@ export function ProjectGate({
           <button type="button" className={mode === "report" ? "active" : ""} onClick={() => setMode("report")}>Open report</button>
           <button type="button" className={mode === "open" ? "active" : ""} onClick={() => setMode("open")}><FolderOpen size={15} />Existing project</button>
           <button type="button" className={mode === "migrate" ? "active" : ""} onClick={() => setMode("migrate")}><FolderInput size={15} />Import older project</button>
-          <button type="button" className={mode === "resources" ? "active" : ""} onClick={() => setMode("resources")}>GO / MotifTrace resources</button>
+          <button type="button" className={mode === "resources" ? "active" : ""} onClick={() => setMode("resources")}>GO / SpliceTrace resources</button>
         </div>
         {mode === "new" ? (
           <BulkInputForm onCreated={onOpen} />

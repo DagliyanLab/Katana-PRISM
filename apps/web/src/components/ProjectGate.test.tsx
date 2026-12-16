@@ -9,7 +9,7 @@ describe("ProjectGate", () => {
     const onOpen = vi.fn();
     const onConfigureResources = vi.fn();
     render(<ProjectGate defaultPath="E:/Analysis/project.json" loading={false} onOpen={onOpen} onConfigureResources={onConfigureResources} />);
-    await user.click(screen.getByRole("button", { name: "GO / MotifTrace resources" }));
+    await user.click(screen.getByRole("button", { name: "GO / SpliceTrace resources" }));
     expect(onConfigureResources).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText("Prepared resources.json path"), "E:/Annotations/resources.json");
     await user.type(screen.getByLabelText("New empty project directory"), "E:/Analysis/new");

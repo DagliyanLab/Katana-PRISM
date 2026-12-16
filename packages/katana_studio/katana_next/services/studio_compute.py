@@ -1,6 +1,6 @@
 """Real-time local analytical & statistical compute engines for the Katana Interactive Suite:
 
-1. Live PSI Landscape, Beyond-Jutils Shrunk Z-Score Clustermap, PERMANOVA PCA & Precision-Kernel UMAP Lab
+1. Live PSI Landscape, SpliceManifold Shrunk Z-Score Clustermap, PERMANOVA PCA & Precision-Kernel UMAP Lab
 2. Zero-Config 1-Click Live GO (BP / CC / MF) + KEGG Hypergeometric ORA Engine (Mouse & Human bundled catalogs)
 3. Live Custom IUPAC / 170-RBP PWM Motif & Consequence Scanner
 4. Live Multi-Evidence Weighting & Target Prioritization Ranker (5-Pillar Interactive Scorer)
@@ -298,9 +298,9 @@ def compute_on_demand_genecard_tracks(
         }
     elif track3.get("status") in ("unavailable", "scanned_zero") or not track3.get("hits"):
         context_hits: list[dict[str, Any]] = []
-        # 1. Check if event or host gene belongs to a SpliceNet module with RBP bridge regulators
-        if "programs.splicenet" in grouped:
-            mod_df = _load_artifact_df(grouped["programs.splicenet"][0])
+        # 1. Check if event or host gene belongs to a SpliceLink module with RBP bridge regulators
+        if "programs.splicelink" in grouped:
+            mod_df = _load_artifact_df(grouped["programs.splicelink"][0])
             ek_c = next((c for c in ("event_id", "event_key", "ID") if c in mod_df.columns), None)
             gk_c = next((c for c in ("gene_id", "GeneID") if c in mod_df.columns), None)
             mc = next((c for c in ("module", "module_id") if c in mod_df.columns), None)
@@ -660,7 +660,7 @@ def compute_live_psi_landscape(
     umap_neighbors: int = 12,
     umap_min_dist: float = 0.18,
 ) -> dict[str, Any]:
-    """Run live Beyond-Jutils Shrunk PSI Clustermap, PERMANOVA PCA & Precision-Kernel UMAP."""
+    """Run live SpliceManifold Shrunk PSI Clustermap, PERMANOVA PCA & Precision-Kernel UMAP."""
     psi_mat, depth_mat, sample_meta, event_meta, sup_ids = _extract_workspace_psi_matrix(context, comparison=comparison)
     if psi_mat.empty:
         return {"available": False, "reason": "No multi-sample or single-cell PSI matrix found in this workspace."}
@@ -832,13 +832,13 @@ def compute_live_go_kegg_ora(
                     mapped = sym_map.get(_norm_gene(t), t).upper()
                     fg_genes.add(mapped)
         preset_label = f"Custom gene set ({len(fg_genes)} input symbols)"
-    elif preset.startswith("module:") and "programs.splicenet" in grouped:
+    elif preset.startswith("module:") and "programs.splicelink" in grouped:
         mod_target = preset.split(":", 1)[1].strip()
-        mdf = _load_artifact_df(grouped["programs.splicenet"][0])
+        mdf = _load_artifact_df(grouped["programs.splicelink"][0])
         mc = next((c for c in ("module", "module_id") if c in mdf.columns), mdf.columns[0])
         sub_m = mdf[mdf[mc].astype(str).map(lambda x: x if x.startswith("M") else f"M{x}") == mod_target]
         fg_genes = set(_to_upper_symbols(sub_m).dropna().tolist())
-        preset_label = f"SpliceNet Module {mod_target} host genes"
+        preset_label = f"SpliceLink Module {mod_target} host genes"
     elif preset == "deg_sig" and not deg_df.empty:
         w = deg_df[deg_df["comparison_id"].astype(str) == cid] if ("comparison_id" in deg_df.columns and cid) else deg_df
         qc = next((c for c in ("deg_fdr", "padj", "fdr", "FDR") if c in w.columns), None)
@@ -1135,7 +1135,7 @@ def compute_live_target_ranker(
     comparison: str = "",
     w_dpsi: float = 1.0,
     w_isoform: float = 1.0,
-    w_splicenet: float = 1.0,
+    w_splicelink: float = 1.0,
     w_motif: float = 1.0,
     w_proteome: float = 1.5,
     min_abs_dpsi: float = 0.10,
@@ -1224,8 +1224,8 @@ def compute_live_target_ranker(
             s_iso = (dtu_s * 0.5 + dex_s * 0.35 + sup_s * 0.35).clip(0, 1.0).astype(float)
             if "module_abs_kME" in sub.columns:
                 s_net = pd.to_numeric(sub["module_abs_kME"], errors="coerce").fillna(0.0).clip(0, 1.0).astype(float)
-            elif "splicenet_module" in sub.columns:
-                s_net = sub["splicenet_module"].fillna("").astype(str).map(lambda x: 0.85 if x and x not in ("Unassigned", "nan", "None") else 0.0).astype(float)
+            elif "splicelink_module" in sub.columns:
+                s_net = sub["splicelink_module"].fillna("").astype(str).map(lambda x: 0.85 if x and x not in ("Unassigned", "nan", "None") else 0.0).astype(float)
             else:
                 s_net = pd.Series(0.0, index=sub.index, dtype=float)
             s_mot = sub.get("cis_rbp_motifs", pd.Series("", index=sub.index)).fillna("").astype(str).map(lambda x: 1.0 if x and x.lower() not in ("none", "nan") else 0.0).astype(float)
@@ -1242,7 +1242,7 @@ def compute_live_target_ranker(
             score_ser = (
                 float(w_dpsi) * s_dpsi
                 + float(w_isoform) * s_iso
-                + float(w_splicenet) * s_net
+                + float(w_splicelink) * s_net
                 + float(w_motif) * s_mot
                 + float(w_proteome) * s_prot
             )
@@ -1314,7 +1314,7 @@ def compute_live_target_ranker(
             "event_type": str(r.get("event_type", infer_event_type(str(r[ec])))),
             "dpsi": round(float(r["_dpsi"]), 4),
             "fdr": float(r["_fdr"]),
-            "splicenet_module": "",
+            "splicelink_module": "",
             "cis_rbp_motifs": "",
             "nmd_switch_class": nmd_cls,
             "disrupted_uniprot_domains": doms,

@@ -51,7 +51,7 @@ function show(route: string, artifacts: Artifact[] = []) {
   );
 }
 
-test("ordered 01-09 Consulting navigation includes QC, PSI Lab, DAS subtypes, SpliceNet, SpliceTrace and GeneCard", () => {
+test("ordered 01-09 Consulting navigation includes QC, PSI Lab, DAS subtypes, SpliceLink, SpliceTrace and GeneCard", () => {
   const select = vi.fn();
   render(<ApplicationTree active="das" onSelect={select} />);
   expect(screen.getByRole("button", {name: /03 · Differential AS/})).toHaveAttribute("aria-current", "page");
@@ -60,7 +60,7 @@ test("ordered 01-09 Consulting navigation includes QC, PSI Lab, DAS subtypes, Sp
   expect(select).toHaveBeenCalledWith("event-SE");
   expect(screen.getByRole("button", {name: /02 · PSI Landscape/})).toBeInTheDocument();
   expect(screen.getByRole("button", {name: /05 · GO & KEGG Live Enrichment Lab/})).toBeInTheDocument();
-  expect(screen.getByRole("button", {name: /06 · Katana-SpliceNet/})).toBeInTheDocument();
+  expect(screen.getByRole("button", {name: /06 · Katana-SpliceLink/})).toBeInTheDocument();
   expect(screen.getByRole("button", {name: /07 · Katana-SpliceTrace/})).toBeInTheDocument();
   expect(screen.getByRole("button", {name: /08 · Target Scorer & 4-Track GeneCard/})).toBeInTheDocument();
 });
@@ -102,7 +102,7 @@ test("DAS route selects only its method and comparison", () => {
   expect(screen.getByText("C2 DAS")).toBeInTheDocument();
 });
 
-test("SpliceNet mounts directly without an iframe", () => {
+test("SpliceLink mounts directly without an iframe", () => {
   const {container} = show("network");
   expect(screen.getByText("Inline interactive network")).toBeInTheDocument();
   expect(container.querySelector("iframe")).toBeNull();

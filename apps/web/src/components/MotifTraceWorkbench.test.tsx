@@ -19,7 +19,7 @@ it("exposes all server-catalog modes and selects without running or modifying a 
   const select=vi.fn(), run=vi.spyOn(api,"runWorkflow"), plan=vi.spyOn(api,"workflowPlan");
   render(<MotifTraceWorkbench projectId="p" catalog={catalog} workflows={workflows} artifacts={[]}
     activeWorkflowId="toy.boundary" parameters={{sequence_scope:"boundary_association",selection_id:"saved-selection"}} onSelect={select}/>);
-  const choice=screen.getByRole("combobox",{name:"MotifTrace mode"});
+  const choice=screen.getByRole("combobox",{name:"SpliceTrace mode"});
   expect(choice).toHaveValue("boundary");
   for(const mode of catalog.modes) expect(screen.getByRole("option",{name:mode.label})).toBeInTheDocument();
   fireEvent.change(choice,{target:{value:"parallel"}});
@@ -53,7 +53,7 @@ it("reports catalog failure and unavailable modes without inventing alternate th
   render(<MotifTraceWorkbench projectId="p" error="Catalog unavailable" workflows={workflows} artifacts={[]}
     activeWorkflowId="toy.maps" parameters={{}} onSelect={vi.fn()}/>);
   expect(screen.getByRole("alert")).toHaveTextContent("Catalog unavailable");
-  expect(screen.getByRole("combobox",{name:"MotifTrace mode"})).toBeDisabled();
+  expect(screen.getByRole("combobox",{name:"SpliceTrace mode"})).toBeDisabled();
 });
 
 it("labels usage as integration of existing results rather than upstream quantification",()=>{
@@ -68,9 +68,9 @@ it("does not keep the boundary mode label or reset settings after manual scope c
   const select=vi.fn();
   const props={projectId:"p",catalog,workflows,artifacts:[],activeWorkflowId:"toy.boundary",onSelect:select};
   const view=render(<MotifTraceWorkbench {...props} parameters={{sequence_scope:"boundary_association"}}/>);
-  expect(screen.getByRole("combobox",{name:"MotifTrace mode"})).toHaveValue("boundary");
+  expect(screen.getByRole("combobox",{name:"SpliceTrace mode"})).toHaveValue("boundary");
   view.rerender(<MotifTraceWorkbench {...props} parameters={{sequence_scope:"completed_sequence_maps"}}/>);
-  expect(screen.getByRole("combobox",{name:"MotifTrace mode"})).toHaveValue("");
-  expect(screen.getByRole("option",{name:"Choose a MotifTrace mode"})).toHaveProperty("selected",true);
+  expect(screen.getByRole("combobox",{name:"SpliceTrace mode"})).toHaveValue("");
+  expect(screen.getByRole("option",{name:"Choose a SpliceTrace mode"})).toHaveProperty("selected",true);
   expect(select).not.toHaveBeenCalled();
 });

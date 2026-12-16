@@ -12,19 +12,19 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from scsplicenet.input_contract import validate_sc_usage_input  # noqa: E402
+from scsplicelink.input_contract import validate_sc_usage_input  # noqa: E402
 from scsplicetrace import protein_consequences as sc_pc  # noqa: E402
 from scsplicetrace.contrast_discovery import compute_sc_splicing_contrast  # noqa: E402
 from splicemanifold.cli import main as splicemanifold_main  # noqa: E402
 from splicemanifold.ps_das import load_rmats_study  # noqa: E402
-from splicenet.cli import main as splicenet_cli_main  # noqa: E402
-from splicenet.network import fit_splicenet  # noqa: E402
-from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
+from splicelink.cli import main as splicelink_cli_main  # noqa: E402
+from splicelink.network import fit_splicelink  # noqa: E402
+from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
 from splicetrace import protein_consequences as st_pc  # noqa: E402
 from splicetrace.rmats_io import load_rmats_measurable_events  # noqa: E402
 from splicetrace.rna_forms import IndexedFasta  # noqa: E402
@@ -110,7 +110,7 @@ def test_bulk_rmats_multi_contrast_rejects_bare_dir_and_aligns_bundle(tmp_path: 
         )
 
     # 2. Bundle with manifest.json custom sample order & inverted rMATS arm order aligns across
-    # SpliceManifold, SpliceNet, and SpliceTrace, defaulting to JCEC and preserving 3 biological donors.
+    # SpliceManifold, SpliceLink, and SpliceTrace, defaulting to JCEC and preserving 3 biological donors.
     bdir = tmp_path / "bundle"
     (bdir / "inputs").mkdir(parents=True, exist_ok=True)
     (bdir / "inputs" / "samplesheet.csv").write_text(
@@ -158,7 +158,7 @@ def test_bulk_rmats_multi_contrast_rejects_bare_dir_and_aligns_bundle(tmp_path: 
 
     assert len({r["biological_sample_id"] for r in smeta_sm}) == 3
     assert s_sn["biological_sample_id"].nunique() == 3
-    # Sample PSI for A1/A2/A3/B1/B2/B3 must match identically between SpliceManifold and SpliceNet.
+    # Sample PSI for A1/A2/A3/B1/B2/B3 must match identically between SpliceManifold and SpliceLink.
     row_sm = ev_sm.iloc[0]
     key = row_sm["event_id"] if "event_id" in ev_sm.columns else row_sm["coordinate_key"]
     assert "SE:chr1:+:200:300:100:150:400:450" in {
@@ -244,7 +244,7 @@ def test_scsplicetrace_donor_alias_blank_exclusion_single_donor_gate_and_duplica
     )
     assert diag_single["inference_unit"] == "single_donor_gene_block"
 
-    # Duplicate cell_id must fail loudly across scsplicetrace, scsplicenet, and splicemanifold single-cell CLI
+    # Duplicate cell_id must fail loudly across scsplicetrace, scsplicelink, and splicemanifold single-cell CLI
     md_dup = pd.concat([md.iloc[:-2], md.iloc[[0]]], ignore_index=True)
     with pytest.raises(ValueError, match="(?i)duplicate"):
         compute_sc_splicing_contrast(
@@ -425,14 +425,14 @@ def test_protein_consequences_a3_a5_shared_boundary_guard_and_mirror(tmp_path: P
     assert "[Conditional novel-site model]" in str(out_opt_out.iloc[0]["functional_consequence_summary"])
 
 
-def test_splicenet_psi_validation_and_small_panel_receipt(tmp_path: Path) -> None:
+def test_splicelink_psi_validation_and_small_panel_receipt(tmp_path: Path) -> None:
     bad_psi = pd.DataFrame(
         [[1.4, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4], [0.5, 0.6, 0.7, 0.8], [0.2, 0.3, 0.4, 0.5]],
         index=[f"ev{i}" for i in range(4)],
         columns=[f"s{i}" for i in range(4)],
     )
     with pytest.raises(ValueError, match=r"\[0,\s*1\]|PSI|range"):
-        fit_splicenet(bad_psi, tmp_path / "bad_out")
+        fit_splicelink(bad_psi, tmp_path / "bad_out")
 
     samples = [f"s{i}" for i in range(12)]
     small_psi = pd.DataFrame(
@@ -454,7 +454,7 @@ def test_splicenet_psi_validation_and_small_panel_receipt(tmp_path: Path) -> Non
     small_meta.to_csv(m_p, sep="\t", index=False)
 
     small_out = tmp_path / "small_out"
-    rc = splicenet_cli_main([
+    rc = splicelink_cli_main([
         "--usage", str(u_p), "--samples", str(m_p), "--support", str(s_p),
         "-o", str(small_out), "--backend", "python",
     ])

@@ -14,7 +14,7 @@ import pandas as pd
 from splicetrace.continuous_rescue import run_bulk_continuous_rescue
 from splicetrace.fast_accel import configure_server_threads, fast_score_mean_log_odds
 from splicetrace.matching import match_events
-from splicetrace.module_bridge import annotate_rbp_expression_disambiguation, bridge_splicenet_modules_to_rbps
+from splicetrace.module_bridge import annotate_rbp_expression_disambiguation, bridge_splicelink_modules_to_rbps
 from splicetrace.protein_consequences import trace_protein_and_nmd_consequences
 from splicetrace.rmats_io import _find_enclosing_bundle, load_rmats_measurable_events, verify_bundle_reference_sha
 from splicetrace.rna_forms import IndexedFasta, compute_flank_gc_fast, extract_event_rna, trace_motif_instances
@@ -229,7 +229,7 @@ def _run_gtf_and_5plots(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="splicetrace",
-        description="SpliceTrace 1.0.7: Bulk AS RBP discovery, mature-mRNA motif, SpliceNet bridge & GTF/UniProt ORF/NMD suite.",
+        description="SpliceTrace 1.0.7: Bulk AS RBP discovery, mature-mRNA motif, SpliceLink bridge & GTF/UniProt ORF/NMD suite.",
     )
     parser.add_argument("--version", action="version", version=f"splicetrace {__version__}")
     parser.add_argument("--rmats", type=Path, default=None, help="rMATS directory, .tar.gz archive, or measurable events table")
@@ -238,12 +238,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reverse-direction", action="store_true", help="Explicitly flip rMATS group1/group2 orientation into numerator - denominator")
     parser.add_argument("--foreground", type=Path, default=None, help="Discrete foreground event table (.tsv[.gz]/.csv/.parquet)")
     parser.add_argument("--background", type=Path, default=None, help="Discrete background pool event table (.tsv[.gz]/.csv/.parquet)")
-    parser.add_argument("--events", type=Path, default=None, help="Standalone event coordinate table for --gtf or --splicenet-modules runs")
+    parser.add_argument("--events", type=Path, default=None, help="Standalone event coordinate table for --gtf or --splicelink-modules runs")
     parser.add_argument("--fasta", type=Path, required=False, help="Indexed reference genome FASTA (.fa with .fa.fai)")
     parser.add_argument("--gtf", type=Path, default=None, help="Optional annotation GTF (.gtf[.gz]) for ORF, frameshift, 50-nt EJC NMD & UniProt consequences + 5 plots")
     parser.add_argument("--allow-reference-reannotation", action="store_true", help="Allow running with FASTA/GTF differing from the bundle reference audit SHA256 and record re-annotation in receipt")
-    parser.add_argument("--splicenet-modules", type=Path, default=None, help="Optional SpliceNet module_assignments.tsv for Cross-Module RBP motif bridge")
-    parser.add_argument("--splicenet-scores", type=Path, default=None, help="Optional SpliceNet module_scores.tsv for eigengene x RBP expression correlation")
+    parser.add_argument("--splicelink-modules", type=Path, default=None, help="Optional SpliceLink module_assignments.tsv for Cross-Module RBP motif bridge")
+    parser.add_argument("--splicelink-scores", type=Path, default=None, help="Optional SpliceLink module_scores.tsv for eigengene x RBP expression correlation")
     parser.add_argument("--rbp-expression", type=Path, default=None, help="Optional cohort gene expression table/matrix for paralog expression disambiguation")
     parser.add_argument("--min-rbp-expr", type=float, default=1.0, help="Minimum mean expression (TPM/CPM) to mark an RBP as expressed (default: 1.0)")
     parser.add_argument("--threads", type=int, default=0, help="CPU threads for Numba acceleration (0 = auto-detect SLURM_CPUS_PER_TASK / all cores)")
@@ -297,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_reference_reannotation=args.allow_reference_reannotation,
             )
         rbp_expr_df = _read_table(args.rbp_expression) if args.rbp_expression is not None else None
-        mod_scores_df = _read_table(args.splicenet_scores) if args.splicenet_scores is not None else None
+        mod_scores_df = _read_table(args.splicelink_scores) if args.splicelink_scores is not None else None
 
         if (args.rmats is not None or args.bundle is not None) and (args.mode in {"auto", "rescue"} and args.foreground is None):
             rmats_in = args.rmats if args.rmats is not None else args.bundle
@@ -454,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
                 c_lbl = str(args.contrast_id or final_out_dir.name or "contrast")
                 receipt.update(_run_gtf_and_5plots(fg, conseq_fg, args.gtf, args.fasta, out_dir, args.species, contrast_label=c_lbl, written_files=written_files))
 
-        elif args.events is not None and (args.gtf is not None or args.splicenet_modules is not None):
+        elif args.events is not None and (args.gtf is not None or args.splicelink_modules is not None):
             ev_only = _read_table(args.events).copy()
             if "dpsi" not in ev_only.columns:
                 ev_only["dpsi"] = 0.0
@@ -464,13 +464,13 @@ def main(argv: list[str] | None = None) -> int:
                 c_lbl = str(args.contrast_id or final_out_dir.name or "contrast")
                 receipt.update(_run_gtf_and_5plots(ev_only, pd.DataFrame(), args.gtf, args.fasta, out_dir, args.species, contrast_label=c_lbl, written_files=written_files))
         else:
-            parser.error("Provide --rmats, --foreground/--background, --events (with --gtf or --splicenet-modules), or a library flag (--list-rbps).")
+            parser.error("Provide --rmats, --foreground/--background, --events (with --gtf or --splicelink-modules), or a library flag (--list-rbps).")
 
-        if args.splicenet_modules is not None:
+        if args.splicelink_modules is not None:
             ev_bridge = _read_table(args.events) if args.events is not None else bridge_pool_df
             if ev_bridge is not None and not ev_bridge.empty:
-                mod_in = _read_table(args.splicenet_modules)
-                br_df = bridge_splicenet_modules_to_rbps(
+                mod_in = _read_table(args.splicelink_modules)
+                br_df = bridge_splicelink_modules_to_rbps(
                     mod_in, ev_bridge, args.fasta, lib,
                     extract_rna_fn=extract_event_rna, score_odds_fn=fast_score_mean_log_odds,
                     distal_intron_nt=args.distal_intron_nt,

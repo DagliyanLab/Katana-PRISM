@@ -214,7 +214,7 @@ def _motif_summary(record):
 
 def _network_browser(record):
     if record.get('whole_study'):
-        b_title = record.get('title') or 'SpliceNet — Co-splicing network | all study samples and conditions'
+        b_title = record.get('title') or 'SpliceLink — Co-splicing network | all study samples and conditions'
         b_note = record.get('note') or 'One shared sample/donor-level network across declared biological units. Changing the comparison selector does not refit or subset this network. Each module has its own genes, events, sample response and enrichment.'
         return '<article class="exhibit wide network-browser" id="' + esc(record['id']) + '"' + _scope(record) + '><div class="exhibit-head"><h3>' + esc(b_title) + '</h3></div><p class="fig-notes">' + esc(b_note) + '</p><div class="fig-links">' + _link(record['source'], 'Open whole-study network report') + '</div><iframe loading="lazy" data-src="' + esc(str(record['source']).replace('\\', '/')) + '" title="' + esc(b_title) + '" class="network-frame"></iframe></article>'
     b_title = record.get('title') or ('Module network and complete gene lists | ' + str(record.get('contrast_id', '')))

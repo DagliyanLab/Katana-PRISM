@@ -184,7 +184,7 @@ export const api = {
     request<LiveOraResultPayload>(`/projects/${encodeURIComponent(projectId)}/compute/live-ora`, {method: "POST", body: JSON.stringify(payload)}),
   computeMotifScan: (projectId: string, payload: {comparison?: string; query_motif_or_rbp?: string; custom_sequence?: string}) =>
     request<LiveMotifScanResult>(`/projects/${encodeURIComponent(projectId)}/compute/motif-scan`, {method: "POST", body: JSON.stringify(payload)}),
-  computeTargetRanker: (projectId: string, payload: {comparison?: string; w_dpsi?: number; w_isoform?: number; w_splicenet?: number; w_motif?: number; w_proteome?: number; min_abs_dpsi?: number; max_fdr?: number; deg_independent_only?: boolean; require_domain_or_nmd?: boolean; hidden_from_deg_only?: boolean}) =>
+  computeTargetRanker: (projectId: string, payload: {comparison?: string; w_dpsi?: number; w_isoform?: number; w_splicelink?: number; w_motif?: number; w_proteome?: number; min_abs_dpsi?: number; max_fdr?: number; deg_independent_only?: boolean; require_domain_or_nmd?: boolean; hidden_from_deg_only?: boolean}) =>
     request<LiveTargetRankerResult>(`/projects/${encodeURIComponent(projectId)}/compute/target-ranker`, {method: "POST", body: JSON.stringify(payload)}),
 };
 
@@ -501,7 +501,7 @@ export type LiveTargetRankerResult = {
     fdr: number;
     source_artifact_id?: string;
     das_row_id?: string;
-    splicenet_module?: string;
+    splicelink_module?: string;
     cis_rbp_motifs?: string;
     nmd_switch_class?: string;
     disrupted_uniprot_domains?: string;

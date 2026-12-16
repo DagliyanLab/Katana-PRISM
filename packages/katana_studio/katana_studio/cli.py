@@ -40,7 +40,7 @@ def report_main(argv: list[str] | None = None) -> int:
     pb.add_argument("--fasta", type=Path, default=None, help="Optional genome FASTA")
     pb.add_argument("--gtf", type=Path, default=None, help="Optional annotation GTF")
     pb.add_argument("--splicemanifold-dir", type=Path, default=None, help="Optional precomputed SpliceManifold bulk directory")
-    pb.add_argument("--splicenet-dir", type=Path, default=None, help="Optional precomputed SpliceNet output directory")
+    pb.add_argument("--splicelink-dir", type=Path, default=None, help="Optional precomputed SpliceLink output directory")
     pb.add_argument("--splicetrace-dirs", nargs="*", type=str, default=None, help="Optional precomputed per-contrast SpliceTrace directories (`dir` or `contrast_id=dir`)")
     pb.add_argument("--cross-paradigm-dir", type=Path, default=None, help="Optional precomputed KATANA_CROSS_PARADIGM output directory")
     pb.add_argument("--study-name", default="Katana Bulk Splicing Study")
@@ -64,7 +64,7 @@ def report_main(argv: list[str] | None = None) -> int:
     psc.add_argument("--sc-bc-tag", default="BC", help="BAM cell-barcode auxiliary tag (default: BC)")
     psc.add_argument("--sc-barcode-shares", type=Path, default=None, help="Optional barcode_shares.txt mapping aliased cell barcodes to QC-passed cells")
     psc.add_argument("--splicemanifold-dir", type=Path, default=None, help="Optional precomputed splicemanifold single-cell directory")
-    psc.add_argument("--scsplicenet-dir", type=Path, default=None, help="Optional precomputed scsplicenet output directory")
+    psc.add_argument("--scsplicelink-dir", type=Path, default=None, help="Optional precomputed scsplicelink output directory")
     psc.add_argument("--scsplicetrace-dir", type=Path, default=None, help="Optional precomputed scsplicetrace output directory")
     psc.add_argument("--subtypes-dirs", nargs="*", type=Path, default=None, help="Optional per-subtype downstream contrast directories")
     psc.add_argument("--study-name", default="Katana Single-Cell Splicing Study")
@@ -88,7 +88,7 @@ def report_main(argv: list[str] | None = None) -> int:
     if args.command == "bulk":
         if args.bundle is not None and (
             args.splicemanifold_dir is not None
-            or args.splicenet_dir is not None
+            or args.splicelink_dir is not None
             or args.splicetrace_dirs
             or args.cross_paradigm_dir is not None
         ):
@@ -103,7 +103,7 @@ def report_main(argv: list[str] | None = None) -> int:
                 dpsi_cutoff=args.dpsi,
                 rmats_mode=args.rmats_mode,
                 splicemanifold_dir=args.splicemanifold_dir,
-                splicenet_dir=args.splicenet_dir,
+                splicelink_dir=args.splicelink_dir,
                 splicetrace_dirs=args.splicetrace_dirs,
                 cross_paradigm_dir=args.cross_paradigm_dir,
                 dummy=args.dummy,
@@ -122,7 +122,7 @@ def report_main(argv: list[str] | None = None) -> int:
                 require_verified_sample_order=args.require_verified_sample_order,
                 gtf=args.gtf,
                 splicemanifold_dir=args.splicemanifold_dir,
-                splicenet_dir=args.splicenet_dir,
+                splicelink_dir=args.splicelink_dir,
                 splicetrace_dirs=args.splicetrace_dirs,
                 cross_paradigm_dir=args.cross_paradigm_dir,
                 study_name=args.study_name,
@@ -145,7 +145,7 @@ def report_main(argv: list[str] | None = None) -> int:
             sc_bc_tag=args.sc_bc_tag,
             sc_barcode_shares=args.sc_barcode_shares,
             splicemanifold_dir=args.splicemanifold_dir,
-            scsplicenet_dir=args.scsplicenet_dir,
+            scsplicelink_dir=args.scsplicelink_dir,
             scsplicetrace_dir=args.scsplicetrace_dir,
             subtypes_dirs=args.subtypes_dirs,
             study_name=args.study_name,

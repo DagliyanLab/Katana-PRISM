@@ -203,7 +203,7 @@ export function ReportWorkspace({
                   05 · Live GO &amp; KEGG ORA Lab →
                 </button>
                 <button type="button" className="secondary-action compact" onClick={() => onNavigate("network")}>
-                  06 · Katana-SpliceNet →
+                  06 · Katana-SpliceLink →
                 </button>
                 <button type="button" className="secondary-action compact" onClick={() => onNavigate("motif")}>
                   07 · SpliceTrace &amp; PWM Scanner →
@@ -215,7 +215,7 @@ export function ReportWorkspace({
             </section>
           )}
 
-          {/* 02 · Live PSI Landscape, Beyond-Jutils Z-Score Clustermap, PCA & Precision-Kernel UMAP Lab */}
+          {/* 02 · Live PSI Landscape, SpliceManifold Z-Score Clustermap, PCA & Precision-Kernel UMAP Lab */}
           {route.id === "patterns" && (
             <PsiLandscapeLab
               projectId={pid}

@@ -1443,7 +1443,7 @@ def render_ch6_complete_network_suite(
     network_browsers: list[dict[str, Any]],
     precomputed_scores: pd.DataFrame | None = None,
 ) -> None:
-    """Original Katana Chapter 06: Interactive `ALL_MODULES.html` (`network_views._write_browser`) + all 6 CoSplice plots!"""
+    """Original Katana Chapter 06: Interactive `ALL_MODULES.html` (`network_views._write_browser`) + all 6 SpliceLink plots!"""
     if members_in.empty or "module" not in members_in.columns:
         return
     net_root = outdir / "outputs/network"
@@ -1576,9 +1576,9 @@ def render_ch6_complete_network_suite(
         network_browsers.append({
             "id": "network-browser-all", "chapter": 6, "contrast_id": "all",
             "whole_study": True, "source": b_rel,
-            "title": "SpliceNet — Co-splicing network | all study samples and conditions",
+            "title": "SpliceLink — Co-splicing network | all study samples and conditions",
         })
-        tables.append({"name": "Interactive SpliceNet module & gene browser", "analysis_id": "rich_browser", "chapter": 6, "rows": len(members), "source": b_rel, "view": b_rel})
+        tables.append({"name": "Interactive SpliceLink module & gene browser", "analysis_id": "rich_browser", "chapter": 6, "rows": len(members), "source": b_rel, "view": b_rel})
     except Exception:
         pass
 
@@ -2221,7 +2221,7 @@ def render_ch7_splicetrace_suite(
             br_df_out = br_df
             br_pq = st_out / "module_rbp_bridge.parquet"
             br_df.to_parquet(br_pq, index=False)
-            tables.append({"name": f"SpliceNet-to-SpliceTrace Module-RBP Regulatory Bridge ({cid})", "analysis_id": "prioritize.module_rbp_bridge", "chapter": 7, "contrast_id": cid, "rows": len(br_df), "columns": list(br_df.columns), "source": br_pq.relative_to(outdir).as_posix()})
+            tables.append({"name": f"SpliceLink-to-SpliceTrace Module-RBP Regulatory Bridge ({cid})", "analysis_id": "prioritize.module_rbp_bridge", "chapter": 7, "contrast_id": cid, "rows": len(br_df), "columns": list(br_df.columns), "source": br_pq.relative_to(outdir).as_posix()})
             mc = next((c for c in ("module", "module_id") if c in br_df.columns), None)
             rc = next((c for c in ("RBP", "rbp") if c in br_df.columns), None)
             zc = next((c for c in ("stat_Z", "bridge_Z", "z_score") if c in br_df.columns), None)

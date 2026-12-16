@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 PRISM_ROOT = Path(__file__).resolve().parent.parent
-for _pkg in ("splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace", "katana_studio"):
+for _pkg in ("splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace", "katana_studio"):
     _p = str(PRISM_ROOT / "packages" / _pkg)
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -182,10 +182,10 @@ def test_sc_paired_eligibility_invariant_under_within_donor_arm_swaps() -> None:
     assert int(orig["n_paired_donors"].iloc[0]) == int(flipped["n_paired_donors"].iloc[0]) == 3
 
 
-def test_splicenet_psi_bounds_and_missing_r_backend_fail_loudly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_splicelink_psi_bounds_and_missing_r_backend_fail_loudly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """v16 Blocker 3: Out-of-range PSI must raise ValueError and missing Rscript with backend='r-wgcna' must fail loudly."""
-    from splicenet.network import fit_splicenet
-    from splicenet.qc_and_selection import unit_robust_audit
+    from splicelink.network import fit_splicelink
+    from splicelink.qc_and_selection import unit_robust_audit
 
     cols = [f"S{i}" for i in range(12)]
     meta = pd.DataFrame({"sample_id": cols, "biological_sample_id": [f"D{i // 2}" for i in range(12)]})
@@ -199,9 +199,9 @@ def test_splicenet_psi_bounds_and_missing_r_backend_fail_loudly(tmp_path: Path, 
     with pytest.raises(ValueError, match="\\[0, 1\\]"):
         unit_robust_audit(bad_lo, meta)
 
-    monkeypatch.setattr("splicenet.network.shutil.which", lambda _: None)
+    monkeypatch.setattr("splicelink.network.shutil.which", lambda _: None)
     with pytest.raises(RuntimeError, match="Rscript was not found"):
-        fit_splicenet(good, tmp_path / "r_fail", power=6, min_module_size=5, backend="r-wgcna")
+        fit_splicelink(good, tmp_path / "r_fail", power=6, min_module_size=5, backend="r-wgcna")
 
 
 def test_studio_cross_paradigm_fallback_counts_untruncated_rows(tmp_path: Path) -> None:

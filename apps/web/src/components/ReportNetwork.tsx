@@ -154,7 +154,7 @@ export function ReportNetwork({
   if (d.available === false || d.modules.length === 0) {
     return (
       <section className="mck-card" aria-label="Co-splicing network availability">
-        <div className="mck-kicker">{d.engine || "Katana-SpliceNet"}</div>
+        <div className="mck-kicker">{d.engine || "Katana-SpliceLink"}</div>
         <h2>Co-Splicing Network Module Not Executed for This Cohort</h2>
         <p className="mck-note" style={{ marginTop: 8 }}>
           {d.reason || "Unsupervised scale-free co-splicing module discovery requires multi-sample cohort variance and was not included in this report archive."}
@@ -315,7 +315,7 @@ export function ReportNetwork({
       <section className="result-card mck-panel">
         <div className="mck-panel-header">
           <div>
-            <span className="eyebrow">{d.engine || "KATANA-SPLICENET · CO-SPLICING GENE NETWORK"}</span>
+            <span className="eyebrow">{d.engine || "KATANA-SPLICELINK · CO-SPLICING GENE NETWORK"}</span>
             <h2>Co-Splicing Gene Network &amp; Module Statistical Significance</h2>
           </div>
           <span className="mck-stat-pill">
@@ -323,7 +323,7 @@ export function ReportNetwork({
           </span>
         </div>
         <p className="mck-hint" style={{marginBottom: 12}}>
-          <strong>What is Katana-SpliceNet?</strong> Unsupervised co-splicing network that groups splicing events whose exon inclusion (PSI) co-varies across all biological samples/cells into modules (<code>M1..M{d.modules.length}</code>), then tests each module&apos;s sample eigengene across conditions via ANOVA / Welch t-tests and BH FDR.
+          <strong>What is Katana-SpliceLink?</strong> Unsupervised co-splicing network that groups splicing events whose exon inclusion (PSI) co-varies across all biological samples/cells into modules (<code>M1..M{d.modules.length}</code>), then tests each module&apos;s sample eigengene across conditions via ANOVA / Welch t-tests and BH FDR.
         </p>
 
         {/* Interactive Module Cards with Explicit Significance (FDR / P / Delta-ME) & Top Pathway! */}
@@ -419,7 +419,7 @@ export function ReportNetwork({
             <label>
               Network Scope
               <select
-                aria-label="SpliceNet scope"
+                aria-label="SpliceLink scope"
                 value={networkScope || d.active_scope || ""}
                 onChange={e => { setNetworkScope(e.target.value); setViewScope("ALL"); setEvent(""); setSearch(""); }}
               >
@@ -432,7 +432,7 @@ export function ReportNetwork({
           <label>
             Network View
             <select
-              aria-label="CoSplice module"
+              aria-label="SpliceLink module"
               value={activeScope}
               onChange={e => {setViewScope(e.target.value); setEvent(""); setSearch("");}}
             >
@@ -466,7 +466,7 @@ export function ReportNetwork({
         )}
 
         {/* Clean Human-Readable Consulting Tabs */}
-        <div className="artifact-tabs" role="tablist" aria-label="CoSplice views" style={{marginTop: 12}}>
+        <div className="artifact-tabs" role="tablist" aria-label="SpliceLink views" style={{marginTop: 12}}>
           {([
             ["network", "Interactive Gene Network"],
             ["associations", "Contrast Significance (ΔME & FDR)"],
@@ -657,7 +657,7 @@ export function ReportNetwork({
               </small>
             </h3>
             <div className="mck-controls-bar">
-              <select aria-label="CoSplice event" value={selectedKey} onChange={e => setEvent(e.target.value)}>
+              <select aria-label="SpliceLink event" value={selectedKey} onChange={e => setEvent(e.target.value)}>
                 {membersInScope.slice(0, 250).map(m => (
                   <option key={String(m.event_key)} value={String(m.event_key)}>
                     [{String(m.module)}] {String(m.gene_symbol || m.gene_id)} · {String(m.event_type)} · kME={Number(m.kME ?? 0).toFixed(2)} · {String(m.event_key).slice(0, 40)}

@@ -4,7 +4,7 @@
 
 ## Key Capabilities
 1. **PS-DAS Qualification (`katana-ps-das`)**: Isoform-length-corrected effective junction support, replicate quantile criterion (`>=75%`), pooled Jeffreys posterior `SE(dPSI)` gate, and biological AS-NMD asymmetry rescue without altering native `PValue`/`FDR`.
-2. **Beyond-Jutils Splicing Manifold**: Empirical-Bayes binomial prior shrinkage (`kappa = 10`), `ExcessBioVar` noise subtraction, Ward Z-score clustermap with non-colliding group/subtype legends, and permutation PERMANOVA PCA.
+2. **Depth-Stabilized Splicing Manifold**: Empirical-Bayes binomial prior shrinkage (`kappa = 10`), `ExcessBioVar` noise subtraction, Ward Z-score clustermap with non-colliding group/subtype legends, and permutation PERMANOVA PCA.
 3. **Fisher-Precision Kernel Event-PSI UMAP**: Pairwise co-measured Fisher information kernel avoiding naive mean-imputation dropout artifacts, plus Procrustes expression alignment and cross-modality divergence `Delta_kNN`.
 
 ## Quick Start

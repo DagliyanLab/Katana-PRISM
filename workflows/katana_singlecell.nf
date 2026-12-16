@@ -5,7 +5,7 @@
 //   - PREPARE_REFERENCES + STAR_GENOMEGENERATE (when --star_index is not supplied)
 //   - SC_STARSOLO_SMARTSEQ / SC_STARSOLO_DROPLET + SC_BUILD_SPLICE_MATRICES
 //   - SPLICEMANIFOLD_SC (`splicemanifold single-cell`)
-//   - SCSPLICENET       (`scsplicenet`)
+//   - SCSPLICELINK       (`scsplicelink`)
 //   - SCSPLICETRACE     (`scsplicetrace`, with host expression RBP gating)
 //   - KATANA_REPORT_SC  (`katana-report single-cell`)
 
@@ -22,7 +22,7 @@ include {
     SC_ENUMERATE_TESTABLE_SUBTYPES;
     SC_SUBTYPE_DOWNSTREAM;
     SPLICEMANIFOLD_SC;
-    SCSPLICENET;
+    SCSPLICELINK;
     SCSPLICETRACE;
     KATANA_REPORT_SC
 } from '../modules/local/katana_prism_modules'
@@ -61,7 +61,7 @@ workflow KATANA_SINGLE_CELL {
     ch_versions = ch_versions.mix(SPLICEMANIFOLD_SC.out.versions)
 
     if (!params.skip_network) {
-        SCSPLICENET(
+        SCSPLICELINK(
             params.study_name,
             ch_psi_val,
             ch_sup_val,
@@ -70,10 +70,10 @@ workflow KATANA_SINGLE_CELL {
             ch_expr_val,
             params.sc_donor_col ?: ''
         )
-        ch_sc_net   = SCSPLICENET.out.results.first()
-        ch_versions = ch_versions.mix(SCSPLICENET.out.versions)
+        ch_sc_net   = SCSPLICELINK.out.results.first()
+        ch_versions = ch_versions.mix(SCSPLICELINK.out.versions)
     } else {
-        ch_sc_net = Channel.value(file('NO_SCSPLICENET'))
+        ch_sc_net = Channel.value(file('NO_SCSPLICELINK'))
     }
 
     if (!params.skip_splicetrace && params.sc_numerator && params.sc_denominator) {

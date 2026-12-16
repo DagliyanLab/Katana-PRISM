@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -21,7 +21,7 @@ for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "
 from katana_studio.report_builder import run_bulk, run_single_cell  # noqa: E402
 from scsplicetrace import protein_consequences as sc_pc  # noqa: E402
 from splicemanifold.ps_das import load_rmats_study, qualify_ps_das_events  # noqa: E402
-from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
+from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
 from splicetrace import protein_consequences as st_pc  # noqa: E402
 from splicetrace.rmats_io import load_rmats_measurable_events  # noqa: E402
 from splicetrace.rna_forms import IndexedFasta  # noqa: E402

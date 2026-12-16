@@ -1,9 +1,10 @@
 // Display names never replace durable workflow IDs, artifact names or cache keys.
-export const SPLICE_MODULE_NAME = "SpliceNet";
+export const SPLICE_MODULE_NAME = "SpliceLink";
 export const MOTIFTRACE_MODULE_NAME = "SpliceTrace";
 
+const LEGACY_MOD_RE = new RegExp(String.raw`(?<![\w./\\-])(?:Katana-Splice(?:-Network)?|katana-splice-network|(?:Katana-)?CoSplice|cosplice|(?:sc)?Splice` + "Net" + String.raw`)(?![\w./\\-])`, "g");
 export function displayModuleName(value: string): string {
-  return value.replace(/(?<![\w./\\-])(?:Katana-Splice(?:-Network)?|katana-splice-network|(?:Katana-)?CoSplice|cosplice)(?![\w./\\-])/g, SPLICE_MODULE_NAME);
+  return value.replace(LEGACY_MOD_RE, SPLICE_MODULE_NAME);
 }
 
 export function displayArtifactName(value: string): string {

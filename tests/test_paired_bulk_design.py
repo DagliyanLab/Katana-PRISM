@@ -1,4 +1,4 @@
-"""Regression tests for paired-subject bulk support across SpliceManifold, SpliceNet, and Katana-Studio reports."""
+"""Regression tests for paired-subject bulk support across SpliceManifold, SpliceLink, and Katana-Studio reports."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ import pytest
 from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -21,7 +21,7 @@ from katana_next.science.psi_landscape import (  # noqa: E402
     permanova_subject_blocked as studio_permanova_subject_blocked,
     render_editorial_psi_pca,
 )
-from katana_studio.network_explorer import build_chapter6_splicenet_suite  # noqa: E402
+from katana_studio.network_explorer import build_chapter6_splicelink_suite  # noqa: E402
 from katana_studio.report_builder import run_bulk  # noqa: E402
 from splicemanifold.cli import main as splicemanifold_main  # noqa: E402
 from splicemanifold.manifold import (  # noqa: E402
@@ -29,7 +29,7 @@ from splicemanifold.manifold import (  # noqa: E402
     permanova_subject_blocked,
     render_psi_pca,
 )
-from splicenet.cli import main as splicenet_main  # noqa: E402
+from splicelink.cli import main as splicelink_main  # noqa: E402
 
 
 def _make_lois_like_psi_and_meta() -> tuple[pd.DataFrame, pd.DataFrame, list[dict[str, str]]]:
@@ -195,7 +195,7 @@ def test_permanova_subject_blocked_and_manifold_paired_cohorts(tmp_path: Path) -
     assert sp_png.is_file() and sp_png.stat().st_size > 0
 
 
-def test_splicenet_paired_ttest_and_rm_anova_vs_mixed_and_unpaired(tmp_path: Path) -> None:
+def test_splicelink_paired_ttest_and_rm_anova_vs_mixed_and_unpaired(tmp_path: Path) -> None:
     # 1. Crossed paired cohort mimicking Lois M3: large baseline variation + consistent negative paired shift
     samples_l = [
         {"sample_id": "C1", "biological_sample_id": "Ind1", "condition": "Ctrl"},
@@ -245,7 +245,7 @@ def test_splicenet_paired_ttest_and_rm_anova_vs_mixed_and_unpaired(tmp_path: Pat
         }
     ]
     out_l = tmp_path / "net_lois"
-    build_chapter6_splicenet_suite(
+    build_chapter6_splicelink_suite(
         mod_df_raw=mod_df_l,
         scores_df_raw=scores_l,
         samples_list=samples_l,
@@ -326,7 +326,7 @@ def test_splicenet_paired_ttest_and_rm_anova_vs_mixed_and_unpaired(tmp_path: Pat
         },
     ]
     out_m = tmp_path / "net_mixed"
-    build_chapter6_splicenet_suite(
+    build_chapter6_splicelink_suite(
         mod_df_raw=mod_df_l[mod_df_l["module"] == 1],
         scores_df_raw=scores_m,
         samples_list=samples_m,
@@ -372,7 +372,7 @@ def test_cli_subject_alias_and_run_bulk_paired_and_unpaired_reports(tmp_path: Pa
     assert set(coords["donor_id"]) == {"Ind1", "Ind2", "Ind3", "Ind4"}
 
     sn_out = tmp_path / "sn_cli"
-    assert splicenet_main(["--usage", str(psi_p), "--support", str(sup_p), "--samples", str(samp_csv), "--outdir", str(sn_out), "--min-module-size", "6"]) == 0
+    assert splicelink_main(["--usage", str(psi_p), "--support", str(sup_p), "--samples", str(samp_csv), "--outdir", str(sn_out), "--min-module-size", "6"]) == 0
     assert (sn_out / "module_assignments.tsv").is_file()
 
     # Full run_bulk on mixed paired + unpaired bundle

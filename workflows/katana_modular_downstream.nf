@@ -1,11 +1,11 @@
-// Native nf-core scatter-gather downstream workflow orchestrating Katana-PRISM 1.0.0 packages:
-//   1. SPLICEMANIFOLD (study-wide PS-DAS qualification + Beyond-Jutils PSI Clustermap/PCA/UMAP)
-//   2. SPLICENET      (study-wide Excess-BioVar Signed TOM co-splicing network)
+// Native nf-core scatter-gather downstream workflow orchestrating Katana-PRISM 1.0.7 packages:
+//   1. SPLICEMANIFOLD (study-wide PS-DAS qualification + Empirical-Bayes PSI Clustermap/PCA/UMAP)
+//   2. SPLICELINK      (study-wide Excess-BioVar Signed TOM co-splicing network)
 //   3. SPLICETRACE         (per-contrast parallel 170-RBP splicing map, module bridge & NMD/UniProt consequences)
 //   4. KATANA_CROSS_PARADIGM (rMATS × DEXSeq × SUPPA2 AF/AL × stageR DTU × GTF cross-paradigm resolver)
 //   5. KATANA_REPORT       (unified 4-facet GO/KEGG ORA + MultiQC 5'->3' synthesis + REPORT.html & REPORT.zip)
 
-include { SPLICEMANIFOLD; SPLICENET; SPLICETRACE; KATANA_CROSS_PARADIGM; KATANA_REPORT } from '../modules/local/katana_prism_modules'
+include { SPLICEMANIFOLD; SPLICELINK; SPLICETRACE; KATANA_CROSS_PARADIGM; KATANA_REPORT } from '../modules/local/katana_prism_modules'
 
 workflow KATANA_MODULAR_DOWNSTREAM {
     take:
@@ -28,9 +28,9 @@ workflow KATANA_MODULAR_DOWNSTREAM {
     ch_manifold = SPLICEMANIFOLD.out.results.first()
     ch_versions = ch_versions.mix(SPLICEMANIFOLD.out.versions)
 
-    // 2. Study-wide Co-Splicing Network (SpliceNet)
+    // 2. Study-wide Co-Splicing Network (SpliceLink)
     if (!params.skip_network) {
-        SPLICENET(
+        SPLICELINK(
             params.study_name,
             ch_bundle,
             params.rmats_mode,
@@ -38,10 +38,10 @@ workflow KATANA_MODULAR_DOWNSTREAM {
             params.network_merge_cut_height,
             params.with_network_bootstrap ? 30 : 0
         )
-        ch_splicenet = SPLICENET.out.results.first()
-        ch_versions  = ch_versions.mix(SPLICENET.out.versions)
+        ch_splicelink = SPLICELINK.out.results.first()
+        ch_versions  = ch_versions.mix(SPLICELINK.out.versions)
     } else {
-        ch_splicenet = Channel.value(file('NO_SPLICENET'))
+        ch_splicelink = Channel.value(file('NO_SPLICELINK'))
     }
 
     // 3. Per-Contrast Parallel Cis-Regulatory RBP Map & Isoform Protein Consequences (SpliceTrace)
@@ -70,7 +70,7 @@ workflow KATANA_MODULAR_DOWNSTREAM {
             ch_gtf,
             params.species ?: 'mouse',
             params.rmats_mode ?: 'JCEC',
-            ch_splicenet,
+            ch_splicelink,
             ch_bundle
         )
         ch_splicetrace_all = SPLICETRACE.out.results.map { cid, dir -> dir }.collect()
@@ -106,7 +106,7 @@ workflow KATANA_MODULAR_DOWNSTREAM {
         params.das_fdr,
         params.das_dpsi,
         ch_manifold,
-        ch_splicenet,
+        ch_splicelink,
         ch_splicetrace_all,
         ch_cross_paradigm
     )
@@ -117,7 +117,7 @@ workflow KATANA_MODULAR_DOWNSTREAM {
     report_zip     = KATANA_REPORT.out.archive
     report_dir     = KATANA_REPORT.out.report_dir
     splicemanifold = ch_manifold
-    splicenet      = ch_splicenet
+    splicelink      = ch_splicelink
     cross_paradigm = ch_cross_paradigm
     versions       = ch_versions
 }

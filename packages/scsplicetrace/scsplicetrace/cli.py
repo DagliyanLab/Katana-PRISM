@@ -18,7 +18,7 @@ from scsplicetrace.contrast_discovery import (
     discover_sc_rbp_programs,
 )
 from scsplicetrace.fast_accel import configure_server_threads, fast_score_mean_log_odds
-from scsplicetrace.module_bridge import annotate_rbp_expression_disambiguation, bridge_splicenet_modules_to_rbps
+from scsplicetrace.module_bridge import annotate_rbp_expression_disambiguation, bridge_splicelink_modules_to_rbps
 from scsplicetrace.protein_consequences import trace_protein_and_nmd_consequences
 from scsplicetrace.rna_forms import IndexedFasta, extract_event_rna
 from scsplicetrace.sequence_and_consequence import (
@@ -126,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--metadata", type=Path, required=False)
     p.add_argument("--fasta", type=Path, required=False)
     p.add_argument("--gtf", type=Path, default=None, help="Optional GTF/GTF.gz for automated single-cell ORF/NMD/UniProt consequences & 5-style figures")
-    p.add_argument("--splicenet-modules", type=Path, default=None, help="Optional scsplicenet_modules.tsv to bridge SC-SpliceNet modules -> RBP motifs")
+    p.add_argument("--splicelink-modules", type=Path, default=None, help="Optional scsplicelink_modules.tsv to bridge SC-SpliceLink modules -> RBP motifs")
     p.add_argument("--expression", "--rbp-expression", dest="expression", type=Path, default=None, help="Optional single-cell/cohort expression matrix or summary table for RBP paralog disambiguation")
     p.add_argument("--min-rbp-expr", type=float, default=1.0, help="Minimum mean expression to flag an RBP as expressed (default: 1.0)")
     p.add_argument("--distal-intron-nt", type=int, default=500, help="Distal intronic cis-regulatory window outer bound in nt (default: 500; 0 for proximal 200-nt only)")
@@ -306,9 +306,9 @@ def main(argv: list[str] | None = None) -> int:
                 written_files.append(p_w)
             summary.update({**c_info, **res.diagnostics})
 
-        if args.splicenet_modules is not None:
-            mod_in = pd.read_csv(args.splicenet_modules, sep="\t")
-            br_df = bridge_splicenet_modules_to_rbps(
+        if args.splicelink_modules is not None:
+            mod_in = pd.read_csv(args.splicelink_modules, sep="\t")
+            br_df = bridge_splicelink_modules_to_rbps(
                 mod_in, events_df, args.fasta, lib,
                 extract_rna_fn=extract_event_rna, score_odds_fn=fast_score_mean_log_odds,
                 distal_intron_nt=args.distal_intron_nt,

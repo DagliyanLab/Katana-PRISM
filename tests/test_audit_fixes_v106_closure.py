@@ -1,10 +1,10 @@
 """Comprehensive v1.0.6 closure regression suite covering all v22 From-Source Audit software items:
 - E03: Case-colliding headers & row-level biological unit alias conflicts/merging across preflight + all 3 bulk loaders
 - E04: Reference lineage across raw, gunzipped FASTA, pipeline-filtered GTF, and native manifest.reference
-- E05: Three-arm single-cell slice isolation (`Other` cells excluded BEFORE eligibility & network export) + scSpliceNet contrast flags
+- E05: Three-arm single-cell slice isolation (`Other` cells excluded BEFORE eligibility & network export) + scSpliceLink contrast flags
 - E06: Strict numeric probability/effect domain checks & blind-depth fallback suppression when nominal P is absent
-- E07: Enclosing-bundle within-arm sample slot verification across SpliceNet, SpliceManifold, and Katana-Studio
-- A04: SpliceNet single-block exact-tie module rescue, subgroup step stability under jitter, and inverse-replicate donor weighting
+- E07: Enclosing-bundle within-arm sample slot verification across SpliceLink, SpliceManifold, and Katana-Studio
+- A04: SpliceLink single-block exact-tie module rescue, subgroup step stability under jitter, and inverse-replicate donor weighting
 - A05: Incomplete biological unit PERMANOVA suppression (API + CLI) & exact paired subsample-block permutation
 - A06: Empty depth matrix rejection & zero-shared-pair inference suppression under explicit coverage fallback
 - A08: Supervised & mixed-design PSI clustermap/PCA rendering without TypeError across SpliceManifold & Studio
@@ -23,7 +23,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for pkg_dir in ("splicemanifold", "splicenet", "splicetrace", "scsplicetrace", "scsplicenet", "katana_studio"):
+for pkg_dir in ("splicemanifold", "splicelink", "splicetrace", "scsplicetrace", "scsplicelink", "katana_studio"):
     p = ROOT / "packages" / pkg_dir
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -34,7 +34,7 @@ from katana_next.science.psi_landscape import (  # noqa: E402
     render_editorial_psi_pca,
 )
 from katana_studio.report_builder import run_bulk  # noqa: E402
-from scsplicenet.cli import main as scsplicenet_main  # noqa: E402
+from scsplicelink.cli import main as scsplicelink_main  # noqa: E402
 from splicemanifold.cli import main as splicemanifold_main  # noqa: E402
 from splicemanifold.manifold import (  # noqa: E402
     compute_splicing_manifold,
@@ -42,8 +42,8 @@ from splicemanifold.manifold import (  # noqa: E402
     render_psi_pca,
 )
 from splicemanifold.ps_das import load_rmats_study  # noqa: E402
-from splicenet.network import compute_tukey_bicor_matrix, fit_splicenet  # noqa: E402
-from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
+from splicelink.network import compute_tukey_bicor_matrix, fit_splicelink  # noqa: E402
+from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats  # noqa: E402
 from splicetrace.cli import main as splicetrace_main  # noqa: E402
 from splicetrace.continuous_rescue import run_bulk_continuous_rescue  # noqa: E402
 from splicetrace.rmats_io import verify_bundle_reference_sha  # noqa: E402
@@ -214,7 +214,7 @@ def test_e04_and_r05_reference_lineage_and_atomic_staging(tmp_path: Path) -> Non
     assert all((trace_out / rel).is_file() for rel in receipt_before["artifacts"])
 
 
-def test_e05_three_arm_single_cell_slice_isolation_and_scsplicenet_flags(tmp_path: Path) -> None:
+def test_e05_three_arm_single_cell_slice_isolation_and_scsplicelink_flags(tmp_path: Path) -> None:
     cells = []
     for cond in ("T", "C", "Other"):
         for d in ("D1", "D2"):
@@ -267,14 +267,14 @@ def test_e05_three_arm_single_cell_slice_isolation_and_scsplicenet_flags(tmp_pat
     assert set(sliced_cells["condition"]) == {"T", "C"}
     assert set(sliced_ev["event_id"]) == {"E12", "E13", "E14", "E15"}
 
-    # Direct scSpliceNet CLI contrast flags also exclude `Other`
+    # Direct scSpliceLink CLI contrast flags also exclude `Other`
     psi_cells_rows = psi_mat.T
     sup_cells_rows = sup_mat.T
     psi_cells_rows.to_csv(tmp_path / "usage_cr.tsv", sep="\t", index_label="cell_id")
     sup_cells_rows.to_csv(tmp_path / "sup_cr.tsv", sep="\t", index_label="cell_id")
     events[["event_id", "gene_id", "gene_symbol"]].to_csv(tmp_path / "eg.tsv", sep="\t", index=False)
     net_out = tmp_path / "scnet_tc"
-    assert scsplicenet_main([
+    assert scsplicelink_main([
         "--usage", str(tmp_path / "usage_cr.tsv"),
         "--support", str(tmp_path / "sup_cr.tsv"),
         "--metadata", str(tmp_path / "cells.tsv"),
@@ -284,7 +284,7 @@ def test_e05_three_arm_single_cell_slice_isolation_and_scsplicenet_flags(tmp_pat
         "--denominator", "C",
         "-o", str(net_out),
     ]) == 0
-    aud = pd.read_csv(net_out / "scsplicenet_event_audit.tsv", sep="\t").set_index("event_id")
+    aud = pd.read_csv(net_out / "scsplicelink_event_audit.tsv", sep="\t").set_index("event_id")
     assert not aud.loc[[f"E{i}" for i in range(12)], "qc_eligible"].any()
 
 
@@ -375,13 +375,13 @@ def test_e07_enclosing_bundle_within_arm_order_across_all_three_loaders(tmp_path
     assert prov["arm1_samples"] == ["Unt1", "Unt2", "Unt3"]
 
 
-def test_a04_splicenet_exact_tie_jitter_and_donor_weights() -> None:
+def test_a04_splicelink_exact_tie_jitter_and_donor_weights() -> None:
     rng = np.random.default_rng(20261126)
     base = np.round(np.linspace(0.18, 0.24, 40) * 2000) / 2000
     x = np.tile(base[:, None], (1, 30))
     x[:, -2:] += 0.55
     px = pd.DataFrame(x, index=[f"E{e}" for e in range(40)], columns=[f"S{s}" for s in range(30)])
-    fit_df, bc, tom = fit_splicenet(px, backend="python", return_matrices=True, min_module_size=8)
+    fit_df, bc, tom = fit_splicelink(px, backend="python", return_matrices=True, min_module_size=8)
     assert bc[0, 1] > 0.999 and tom[0, 1] > 0.999
     assert int(fit_df["module"].gt(0).sum()) == 40
 

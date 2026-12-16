@@ -4,17 +4,17 @@ nextflow.enable.dsl = 2
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     Katana (nf-core style Alternative Splicing, Isoform & Cis-Regulatory Pipeline)
-    Repository: Katana-PRISM | Version: 1.0.1
+    Repository: Katana-PRISM | Version: 1.0.7
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     Two decoupled yet convergent execution paradigms:
       1. End-to-End Scheduled Execution via Nextflow (`main.nf`):
          - Bulk RNA-seq (`--mode complete | upstream-only | downstream-only`):
            FASTQ / BAM -> QC, STAR, Salmon, MultiQC, rMATS, DEXSeq, SUPPA ->
-           SpliceManifold (PS-DAS) + SpliceNet + SpliceTrace + Katana Report
+           SpliceManifold (PS-DAS) + SpliceLink + SpliceTrace + Katana Report
          - Single-Cell Smart-seq3 (`--mode single-cell` or `-entry SINGLE_CELL`):
-           SpliceManifold + scSpliceNet + scSpliceTrace + Katana Report
+           SpliceManifold + scSpliceLink + scSpliceTrace + Katana Report
       2. Standalone Lightweight Python Packages (`packages/*`, pip-installable):
-         - `splicemanifold`, `splicenet`, `splicetrace`, `scsplicenet`, `scsplicetrace`, `katana-studio`
+         - `splicemanifold`, `splicelink`, `splicetrace`, `scsplicelink`, `scsplicetrace`, `katana-studio`
 ----------------------------------------------------------------------------------------
 */
 
@@ -63,10 +63,10 @@ workflow {
     if (params.help) {
         log.info """
         ================================================================================
-         Katana-PRISM — Alternative Splicing & Cis-Regulatory Discovery Pipeline (1.0.0)
+         Katana-PRISM — Alternative Splicing & Cis-Regulatory Discovery Pipeline (1.0.7)
         ================================================================================
          Usage:
-           1) Full Bulk End-to-End (FASTQ or BAM -> MultiQC/STAR/Salmon/rMATS/DEXSeq -> SpliceManifold + SpliceNet + SpliceTrace + Katana Report):
+           1) Full Bulk End-to-End (FASTQ or BAM -> MultiQC/STAR/Salmon/rMATS/DEXSeq -> SpliceManifold + SpliceLink + SpliceTrace + Katana Report):
               nextflow run main.nf \\
                 --mode complete \\
                 --input samplesheet.csv \\
@@ -81,7 +81,7 @@ workflow {
            3) Downstream Modular Discovery Only (on existing katana_bundle):
               nextflow run main.nf --mode downstream-only --bundle results/katana_bundle --contrasts contrasts.csv --fasta genome.fa --gtf annotation.gtf --outdir results_downstream
 
-           4) Single-Cell Smart-seq3 End-to-End (SpliceManifold + scSpliceNet + scSpliceTrace + Katana Report):
+           4) Single-Cell Smart-seq3 End-to-End (SpliceManifold + scSpliceLink + scSpliceTrace + Katana Report):
               nextflow run main.nf --mode single-cell --sc_events events.tsv --sc_psi psi.tsv.gz --sc_metadata cells.tsv --sc_event_genes event_genes.tsv --fasta genome.fa --gtf annotation.gtf --outdir results_sc
 
            5) Selected-Target 4-Track GeneCard / EventCard + Native Sashimi Follow-up:

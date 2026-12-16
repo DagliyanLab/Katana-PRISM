@@ -17,9 +17,9 @@ CHAPTERS = {
     3: ('Differential molecular results', 'Gene expression and differential alternative splicing; original caller P/FDR and measurement units retained.'),
     4: ('Cross-layer & cross-comparison regulation', 'Expression–splicing decoupling, exact multi-comparison memberships and ΔPSI direction concordance.'),
     5: ('GO, KEGG and pathway enrichment', 'Comparison-specific input sets and detected/testable backgrounds; original P/FDR and provenance retained.'),
-    6: ('Katana-SpliceNet (Co-Splicing Modules)', 'Co-splicing modules, sample/donor eigengene contrast responses, hub genes and module pathway enrichment.'),
+    6: ('Katana-SpliceLink (Co-Splicing Modules)', 'Co-splicing modules, sample/donor eigengene contrast responses, hub genes and module pathway enrichment.'),
     7: ('RBP and Katana-SpliceTrace', 'Positional cis-motif enrichment, host RBP evidence and mature-mRNA 50-nt EJC NMD / UniProt domain consequences.'),
-    8: ('Integrative evidence synthesis & target prioritization', 'Multi-layer convergence across PS-DAS, multi-contrast concordance, SpliceNet hubs, RBP cis-motifs and UniProt / NMD consequences.'),
+    8: ('Integrative evidence synthesis & target prioritization', 'Multi-layer convergence across PS-DAS, multi-contrast concordance, SpliceLink hubs, RBP cis-motifs and UniProt / NMD consequences.'),
 }
 # Keep persisted chapter identities compatible with completed reports. Order and
 # displayed numbers are presentation metadata, not scientific source identities.

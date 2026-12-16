@@ -11,6 +11,9 @@ dist/
 work/
 .nextflow*
 results*
+runs/
+_site/
+site_preview/
 dummy_inspection_reports/
 dummy_genecard_target_report/
 

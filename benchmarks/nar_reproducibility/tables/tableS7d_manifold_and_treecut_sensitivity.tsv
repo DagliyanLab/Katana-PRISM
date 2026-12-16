@@ -7,12 +7,12 @@ SpliceManifold Dual-Modality kNN (GSE270928)	k_neighbors = 10	Mean cross-modalit
 SpliceManifold Dual-Modality kNN (GSE270928)	k_neighbors = 12 [default]	Mean cross-modality divergence Delta_kNN	0.9748	Median Donor LISI	1.385
 SpliceManifold Dual-Modality kNN (GSE270928)	k_neighbors = 15	Mean cross-modality divergence Delta_kNN	0.9632	Median Donor LISI	1.471
 SpliceManifold Dual-Modality kNN (GSE270928)	k_neighbors = 25	Mean cross-modality divergence Delta_kNN	0.9158	Median Donor LISI	1.676
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.25	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.25 [default]	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.25	Partition ARI vs default	1.0	Non-grey modules	2.0
-SpliceNet Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.25	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=1, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.25 [default]	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=2, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.15	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.25	Partition ARI vs default	1.0	Non-grey modules	2.0
+SpliceLink Tree-Cut Grid (GSE62669, N=60)	deepSplit=3, mergeCutHeight=0.35	Partition ARI vs default	1.0	Non-grey modules	2.0

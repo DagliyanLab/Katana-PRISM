@@ -4,7 +4,7 @@ import json
 
 import duckdb
 
-SCOPES = ('cell_type', 'celltype', 'cluster', 'cluster_id', 'donor_id', 'event_type', 'condition', 'passes_read_support', 'passes_precision_support', 'passes_legacy_all10', 'nmd_asymmetry_rescued', 'nmd_switch_class', 'frame_status', 'splicenet_module')
+SCOPES = ('cell_type', 'celltype', 'cluster', 'cluster_id', 'donor_id', 'event_type', 'condition', 'passes_read_support', 'passes_precision_support', 'passes_legacy_all10', 'nmd_asymmetry_rescued', 'nmd_switch_class', 'frame_status', 'splicelink_module')
 
 
 def result_table(context, artifact_id):

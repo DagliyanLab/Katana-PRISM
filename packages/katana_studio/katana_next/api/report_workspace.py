@@ -85,7 +85,7 @@ class LiveTargetRankerPayload(BaseModel):
     comparison: str = ''
     w_dpsi: float = Field(default=1.0, ge=0.0, le=5.0)
     w_isoform: float = Field(default=1.0, ge=0.0, le=5.0)
-    w_splicenet: float = Field(default=1.0, ge=0.0, le=5.0)
+    w_splicelink: float = Field(default=1.0, ge=0.0, le=5.0)
     w_motif: float = Field(default=1.0, ge=0.0, le=5.0)
     w_proteome: float = Field(default=1.5, ge=0.0, le=5.0)
     min_abs_dpsi: float = Field(default=0.10, ge=0.0, le=1.0)

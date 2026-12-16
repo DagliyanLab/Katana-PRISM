@@ -660,7 +660,7 @@ def _build_target_view_model(root: Path, request: dict, target: dict, evidence: 
     ev_links = []
     for tbl in evidence:
         eff_aid = _effective_analysis_id(tbl)
-        if eff_aid.startswith("programs.splicenet") or eff_aid == "prioritize.module_rbp_bridge":
+        if eff_aid.startswith("programs.splicelink") or eff_aid == "prioritize.module_rbp_bridge":
             continue
         ev_links.append({
             "name": tbl.get("name", tbl.get("evidence_id", "")),

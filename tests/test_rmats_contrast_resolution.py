@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 PRISM_ROOT = Path(__file__).resolve().parent.parent
-for _pkg in ("katana_studio", "splicemanifold", "splicenet", "splicetrace", "scsplicenet", "scsplicetrace"):
+for _pkg in ("katana_studio", "splicemanifold", "splicelink", "splicetrace", "scsplicelink", "scsplicetrace"):
     _p = str(PRISM_ROOT / "packages" / _pkg)
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -119,9 +119,9 @@ def test_resolve_rmats_dir_forbids_silent_multi_contrast_fallback_and_allows_sin
     assert resolved_dir == rmats_root / "A-B/rmats_post" and inv is False
 
 
-def test_splicemanifold_and_splicenet_resolve_hyphenated_bundle(tmp_path: Path) -> None:
+def test_splicemanifold_and_splicelink_resolve_hyphenated_bundle(tmp_path: Path) -> None:
     from splicemanifold.ps_das import load_rmats_study
-    from splicenet.rmats_loader import extract_matrices_from_bundle_or_rmats
+    from splicelink.rmats_loader import extract_matrices_from_bundle_or_rmats
 
     bundle = tmp_path / "bundle"
     (bundle / "pipeline_info").mkdir(parents=True, exist_ok=True)

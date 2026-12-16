@@ -13,7 +13,7 @@ from splicetrace.library import (
     load_curated_human_rbp_library,
 )
 from splicetrace.matching import match_events
-from splicetrace.module_bridge import bridge_splicenet_modules_to_rbps
+from splicetrace.module_bridge import bridge_splicelink_modules_to_rbps
 from splicetrace.protein_consequences import (
     load_bundled_uniprot_domains,
     load_gtf_coding_transcripts,
@@ -44,7 +44,7 @@ __all__ = [
     "load_bundled_uniprot_domains",
     "load_gtf_coding_transcripts",
     "trace_protein_and_nmd_consequences",
-    "bridge_splicenet_modules_to_rbps",
+    "bridge_splicelink_modules_to_rbps",
     "run_splicetrace_scan",
     "run_bulk_continuous_rescue",
 ]

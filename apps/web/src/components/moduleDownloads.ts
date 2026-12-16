@@ -18,7 +18,7 @@ export function saveBlob(blob: Blob, name: string) {
 
 export function moduleFileStem(data: ModuleDashboard) {
   const safe = (value: string) => value.replace(/[^\p{L}\p{N}_.-]+/gu, "_").slice(0, 80) || "scope";
-  return `cosplice-${safe(data.module)}-${safe(data.condition)}`;
+  return `splicelink-${safe(data.module)}-${safe(data.condition)}`;
 }
 
 export function networkSVG(element: SVGSVGElement, data: ModuleDashboard, hideSameGene = false) {
@@ -27,7 +27,7 @@ export function networkSVG(element: SVGSVGElement, data: ModuleDashboard, hideSa
   outer.setAttribute("width", "1140"); outer.setAttribute("height", "1200");
   outer.setAttribute("viewBox", "0 0 380 400"); outer.setAttribute("font-family", "Arial, sans-serif");
   const title = document.createElementNS(ns, "title");
-  title.textContent = `cosplice event network: ${data.module}, ${data.condition}`; outer.appendChild(title);
+  title.textContent = `splicelink event network: ${data.module}, ${data.condition}`; outer.appendChild(title);
   const description = document.createElementNS(ns, "desc");
   description.textContent = JSON.stringify({module:data.module,condition:data.condition,discovery_run:data.discovery_run,
     hub_analysis_run:data.hub_analysis_run,selected_event:data.selected_event,hide_same_gene_in_drawing:hideSameGene,
