@@ -1,4 +1,4 @@
-# Katana-PRISM (`1.0.7`)
+# Katana-PRISM (`1.0.8`)
 
 [![CI](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml/badge.svg)](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml)
 [![Live Demo Showcase](https://img.shields.io/badge/Live_Interactive_Demo-GitHub_Pages-2251FF)](https://taratype0.github.io/Katana-PRISM/)
@@ -25,7 +25,7 @@ Katana-PRISM cleanly separates **cluster/container workflow scheduling** from **
 
 ---
 
-## Official Module & Package Catalog (`1.0.7`)
+## Official Module & Package Catalog (`1.0.8`)
 
 | Component | Package / Directory | CLI Command | Scope & Methodological Innovation |
 | :--- | :--- | :--- | :--- |

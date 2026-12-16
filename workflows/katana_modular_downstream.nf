@@ -1,4 +1,4 @@
-// Native nf-core scatter-gather downstream workflow orchestrating Katana-PRISM 1.0.7 packages:
+// Native nf-core scatter-gather downstream workflow orchestrating Katana-PRISM 1.0.8 packages:
 //   1. SPLICEMANIFOLD (study-wide PS-DAS qualification + Empirical-Bayes PSI Clustermap/PCA/UMAP)
 //   2. SPLICELINK      (study-wide Excess-BioVar Signed TOM co-splicing network)
 //   3. SPLICETRACE         (per-contrast parallel 170-RBP splicing map, module bridge & NMD/UniProt consequences)

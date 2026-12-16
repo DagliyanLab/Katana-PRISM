@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-title: "Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and single-cell RNA-seq"
+title: "Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq"
 message: "If you use Katana-PRISM in your research, please cite it using the metadata below."
 type: software
-version: "1.0.7"
+version: "1.0.8"
 license: MIT
 repository-code: "https://github.com/Taratype0/Katana-PRISM"
 authors:

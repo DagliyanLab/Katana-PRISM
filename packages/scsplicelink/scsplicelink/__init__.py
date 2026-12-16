@@ -1,4 +1,4 @@
-"""scSpliceLink 1.0.7 (Smart-seq3 / HT Smart-seq3 / Smart-seq3xpress)."""
+"""scSpliceLink 1.0.8 (Smart-seq3 / HT Smart-seq3 / Smart-seq3xpress)."""
 from scsplicelink.evaluation import (
     enrich_sc_module_genes,
     evaluate_heldout_edges_and_modules,
@@ -23,7 +23,7 @@ from scsplicelink.qc_and_selection import (
     select_sc_events,
 )
 
-__version__ = "1.0.7"
+__version__ = "1.0.8"
 
 __all__ = [
     "__version__",
