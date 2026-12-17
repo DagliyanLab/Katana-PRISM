@@ -294,15 +294,14 @@ pytest tests/ -v
 
 ---
 
-## Authors & Citation
+## Author & Citation
 
 If you use **Katana-PRISM** or any of its standalone sub-modules (`splicemanifold`, `splicetrace`, `splicelink`, `scsplicetrace`, `scsplicelink`, `katana-studio`), please cite:
 
-> Maharjan, D.T. and Dagliyan, O. (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release `v1.0.9`: [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
+> **Dhruba Tara Maharjan (张星杰)** (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release `v1.0.9`: [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
 
-- **Dhruba Tara Maharjan** — Lead Developer & Co-Corresponding Author (`@Taratype0`, `dhruba.tara.maharjan@ki.se`)
-- **Onur Dagliyan** — Principal Investigator & Co-Corresponding Author (`onur.dagliyan@ki.se`)
+- **Dhruba Tara Maharjan (张星杰)** — Creator, Lead Architect & Maintainer (`@Taratype0`, `dhruba.tara.maharjan@ki.se`)
 
 ## License
 
-Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Dhruba Tara Maharjan`).
+Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Dhruba Tara Maharjan (张星杰)`).

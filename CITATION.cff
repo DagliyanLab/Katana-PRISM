@@ -10,10 +10,6 @@ repository-code: "https://github.com/Taratype0/Katana-PRISM"
 url: "https://taratype0.github.io/Katana-PRISM/"
 authors:
   - family-names: Maharjan
-    given-names: Dhruba Tara
+    given-names: "Dhruba Tara (张星杰)"
     email: "dhruba.tara.maharjan@ki.se"
-    affiliation: "Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden"
-  - family-names: Dagliyan
-    given-names: Onur
-    email: "onur.dagliyan@ki.se"
     affiliation: "Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden"
