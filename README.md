@@ -1,4 +1,4 @@
-# Katana-PRISM (`v1.0.8`)
+# Katana-PRISM (`v1.0.9`)
 
 **An integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq**
 
@@ -6,7 +6,7 @@
 [![Documentation & Live Portal](https://img.shields.io/badge/Docs_%26_Live_Portal-GitHub_Pages-2251FF)](https://taratype0.github.io/Katana-PRISM/)
 [![Live Bulk Report](https://img.shields.io/badge/Live_Bulk_Report-REPORT.html-051C2C)](https://taratype0.github.io/Katana-PRISM/bulk/REPORT.html)
 [![Live Single-Cell Report](https://img.shields.io/badge/Live_Smart--seq3_Report-REPORT.html-0077C8)](https://taratype0.github.io/Katana-PRISM/singlecell/REPORT.html)
-[![Container](https://img.shields.io/badge/GHCR-katana--prism%3A1.0.8-0F766E)](https://github.com/Taratype0/Katana-PRISM/pkgs/container/katana-prism)
+[![Container](https://img.shields.io/badge/GHCR-katana--prism%3A1.0.9-0F766E)](https://github.com/Taratype0/Katana-PRISM/pkgs/container/katana-prism)
 [![License: MIT](https://img.shields.io/badge/License-MIT-475569.svg)](LICENSE)
 
 <p align="center">

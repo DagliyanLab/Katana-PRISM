@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.9",
   "title_en": "RBP evidence in three complementary layers",
   "shared_boundary_en": "Keep contrasts, units, denominators and each original P/FDR separate. Missing evidence is not a negative result. Switching views does not run an analysis.",
   "layers": [

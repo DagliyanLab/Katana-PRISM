@@ -1,4 +1,4 @@
-# Katana-PRISM (`v1.0.8`) — Manuscript Benchmark & Reproducibility Suite
+# Katana-PRISM (`v1.0.9`) — Manuscript Benchmark & Reproducibility Suite
 
 [← Back to Katana-PRISM Root](../../README.md) · [Interactive Documentation & Live Portal](https://taratype0.github.io/Katana-PRISM/)
 
