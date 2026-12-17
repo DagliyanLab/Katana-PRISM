@@ -19,22 +19,22 @@ def _brand_new_report(directory):
     path = directory / "REPORT.html"
     text = path.read_text(encoding="utf-8")
     text = text.replace("<title>Katana SE RBP real evidence</title>",
-                        "<title>Katana MotifTrace | legacy fixed-site SE evidence</title>")
-    text = text.replace("<h1>Katana：SE 序列影响与 RBP motif</h1>",
-                        "<h1>Katana MotifTrace：SE 序列影响与 RBP motif</h1>")
+                        "<title>Katana SpliceTrace | legacy fixed-site SE evidence</title>")
+    text = text.replace("<h1>Katana: SE Sequence Impact and RBP Motifs</h1>",
+                        "<h1>Katana SpliceTrace: SE Sequence Impact and RBP Motifs</h1>")
     path.write_text(text, encoding="utf-8")
     conclusion = directory / "CONCLUSION.md"
     lines = conclusion.read_text(encoding="utf-8").splitlines(keepends=True)
     if lines:
-        lines[0] = "# Katana MotifTrace / " + lines[0].removeprefix("# ")
+        lines[0] = "# Katana SpliceTrace / " + lines[0].removeprefix("# ")
         conclusion.write_text("".join(lines), encoding="utf-8")
 
 
 class SeRbpImpactWorkflow(WorkflowBase):
-    version = "1.0.1"
+    version = "1.0.8"
     definition = WorkflowDefinition(
         workflow_id="prioritize.se_rbp_impact", workspace_id="prioritize",
-        label="Katana MotifTrace: legacy SE fixed-site enrichment",
+        label="Katana SpliceTrace: legacy SE fixed-site enrichment",
         question="Are sequences included/skipped by significant SE events enriched for known RBP motifs?",
         method="Original DAS only; transcript-oriented cassette and crossing-junction sequences; separate regulatory introns; gene-matched non-DAS controls; joint BH over RBP/evidence/region/direction.",
         output_summary="Enrichment P/FDR including negatives, positional maps, PWM logos, real RNA hit FASTA/TSV and split genomic coordinates; no refit or causal claim.",

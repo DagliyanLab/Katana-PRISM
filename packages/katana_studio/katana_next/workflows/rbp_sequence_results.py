@@ -144,16 +144,16 @@ class CompletedRbpSequenceWorkflow(WorkflowBase):
                 artifact = writer.existing_file(NAME + ": user-library " + path.name, path,
                     entity_type="motiftrace_custom_evidence", parents=parents,
                     metadata={"separate_custom_family": True, "not_independent_validation": True})
-                attachments.append({"label": "自定义库独立结果 / " + path.name,
+                attachments.append({"label": "Custom motif library standalone output / " + path.name,
                     "url": f"/api/projects/{context.manifest.project_id}/artifacts/{artifact.artifact_id}/file?download=true"})
         for relative, label in (
-            ("ALL_NATIVE_ASSIGNMENTS_AND_DEDUPLICATION.tsv", "全部motif/RBP/物种/证据来源映射"),
-            ("DELIVERY/ALL_COMPLETE_SEQUENCE_AND_SHORT_STRATUM_TESTS.tsv.gz", "全部完整序列、短序列与接头P/FDR（含NA）"),
-            ("ALL_TESTS_WITH_NA_DENOMINATORS.tsv.gz", "全部逐窗及完整序列原P/FDR与分母"),
-            ("ACTUAL_AFFECTED_RNA_MOTIF_HITS.tsv.gz", "全部原始序列匹配、候选及真实分段坐标"),
-            ("NATIVE_NUMERIC_MATRICES.npz", "原生数值矩阵"),
-            ("NATIVE_CONSENSUS_PATTERNS.json", "原生有限模式"),
-            ("ANALYSIS_PLAN_AND_FREEZE.json", "原统计设计与冻结家族"),
+            ("ALL_NATIVE_ASSIGNMENTS_AND_DEDUPLICATION.tsv", "Complete motif / RBP / species / evidence-source mapping"),
+            ("DELIVERY/ALL_COMPLETE_SEQUENCE_AND_SHORT_STRATUM_TESTS.tsv.gz", "All full-sequence, short-exon and junction P/FDR (including NA)"),
+            ("ALL_TESTS_WITH_NA_DENOMINATORS.tsv.gz", "All per-window and full-sequence native P/FDR and denominators"),
+            ("ACTUAL_AFFECTED_RNA_MOTIF_HITS.tsv.gz", "All reference RNA motif matches, candidates and split genomic blocks"),
+            ("NATIVE_NUMERIC_MATRICES.npz", "Native numeric PWM matrices"),
+            ("NATIVE_CONSENSUS_PATTERNS.json", "Native finite consensus patterns"),
+            ("ANALYSIS_PLAN_AND_FREEZE.json", "Frozen statistical design and multiplicity family"),
         ):
             job.check_cancelled()
             path = bundle.path(relative)

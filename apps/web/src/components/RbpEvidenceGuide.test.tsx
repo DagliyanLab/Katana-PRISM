@@ -19,11 +19,10 @@ function guide(artifacts:Artifact[] = []) {
 }
 
 describe("Three complementary RBP evidence layers", () => {
-  it("keeps identity and upstream clues visible alongside MotifTrace", () => {
+  it("keeps identity and upstream clues visible alongside SpliceTrace", () => {
     guide();
     for(const layer of RBP_EVIDENCE.layers) {
       expect(screen.getByRole("heading", {name:`${layer.number}. ${layer.title_en}`})).toBeInTheDocument();
-      expect(screen.getByText(layer.title_zh)).toBeInTheDocument();
       expect(screen.getByText(layer.boundary_en)).toBeInTheDocument();
     }
     expect(screen.getAllByText(/No saved output loaded/)).toHaveLength(3);
@@ -35,7 +34,7 @@ describe("Three complementary RBP evidence layers", () => {
     expect(select).toHaveBeenLastCalledWith("prioritize.rbp_support",undefined);
     fireEvent.click(screen.getByRole("button",{name:"View 2. Upstream motif / CLIP regulatory clues"}));
     expect(select).toHaveBeenLastCalledWith("prioritize.rbp_mechanism",{sequence_scope:"boundary_association"});
-    fireEvent.click(screen.getByRole("button",{name:"View 3. MotifTrace RNA sequence consequences"}));
+    fireEvent.click(screen.getByRole("button",{name:"View 3. SpliceTrace RNA sequence consequences"}));
     expect(select).toHaveBeenLastCalledWith("prioritize.motiftrace_consequences",undefined);
     expect(screen.queryByRole("button",{name:/Run analysis/i})).not.toBeInTheDocument();
   });

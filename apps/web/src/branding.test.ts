@@ -10,8 +10,8 @@ describe("Katana-Splice-Network public naming", () => {
     expect(displayModuleName(original)).toBe(original);
   });
   it("is idempotent and preserves paths and CLI aliases", () => {
-    const title = "Katana-Splice-Network / CoSplice完整结果";
-    expect(displayModuleName(displayModuleName(title))).toBe("SpliceLink / SpliceLink完整结果");
+    const title = "Katana-Splice-Network / CoSplice complete results";
+    expect(displayModuleName(displayModuleName(title))).toBe("SpliceLink / SpliceLink complete results");
     const paths = String.raw`E:/results/Katana-Splice/CoSplice.tsv E:\results\CoSplice\tables katana-splice`;
     expect(displayModuleName(paths)).toBe(paths);
   });

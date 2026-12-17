@@ -25,7 +25,7 @@ def panel(run,interpretation,associations):
     ledger=pd.read_csv(root/'native_calibration.tsv',sep='\t',keep_default_na=False);null=ledger[ledger.kind.eq('null')]
     fmt=lambda x:f'{x:.4g}'
     return ('<section class="chapter" id="donor-inference-calibration" style="margin:28px clamp(16px,3.2vw,40px)"><div class="chapter-head"><span class="chapter-number">✓</span>'
-        '<h2>Repeated-donor trajectory inference / 重复供体推断校准</h2></div>'
+        '<h2>Repeated-donor trajectory inference</h2></div>'
         f'<p class="chapter-note"><strong>{int(tab.qualified_candidate.sum())} / 4 modules qualify as within-study trajectory candidates.</strong> '
         'The network, 5,000 selected events, module memberships and stability cutoffs are unchanged. '
         '297 visits are analyzed as 19 independent donor trajectories. '

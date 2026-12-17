@@ -128,14 +128,14 @@ def write_report(out,summary):
                 if p.is_file() and p.name not in ['results.zip','status.json','worker.json'] and 'refit_' not in str(p):z.write(p,p.relative_to(out))
         return
     tables=[]
-    for name,title in [('modules.tsv','模块概览'),('pathway_enrichment.tsv','模块通路关联（全部模块×基因集共同 BH）'),('model/selection.tsv','训练内交叉验证集成权重'),('model/factor_variance.tsv','各视图因子解释度'),('events.tsv','事件审计与归属'),('model/loadings.tsv','因子载荷'),('differential_edges.tsv','条件间关联变化')]:
+    for name,title in [('modules.tsv','Module overview'),('pathway_enrichment.tsv','Module pathway associations (joint BH across modules x gene sets)'),('model/selection.tsv','In-training cross-validation ensemble weights'),('model/factor_variance.tsv','Explained variance per factor view'),('events.tsv','Event QC audit and module assignment'),('model/loadings.tsv','Factor loadings'),('differential_edges.tsv','Between-condition co-splicing shifts')]:
         p=out/name
         if p.exists():
             tab=pd.read_csv(p,sep='\t')
             if name=='pathway_enrichment.tsv':tab=tab.sort_values('q_value',kind='stable')
-            tables.append(f'<h2>{title}</h2><p>共 {len(tab):,} 行，以下展示前 100 行；完整结果位于下载包。</p>'+tab.head(100).to_html(index=False,escape=True,border=0))
+            tables.append(f'<h2>{title}</h2><p>{len(tab):,} total rows; displaying top 100 below (complete table included in the downloadable archive).</p>'+tab.head(100).to_html(index=False,escape=True,border=0))
     safe=json.dumps(summary,ensure_ascii=False,indent=2)
-    page='''<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CoSplice Next 分析报告</title><style>body{font:15px/1.65 system-ui;margin:40px auto;max-width:1150px;padding:0 25px;color:#233a44;background:#f9faf8}h1,h2{color:#12575b}table{border-collapse:collapse;display:block;overflow:auto;font-size:12px}td,th{padding:7px;border-bottom:1px solid #d9e1df;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:18px;border:1px solid #d9e1df}aside{padding:16px;background:#fff1d6}</style><h1>CoSplice Next · 分析报告</h1><aside>网络关联、预测重要性和因子载荷各有不同含义。它们不直接证明因果调控，也不自动构成已验证 hub。未归属、缺失与失败保留在输出中。</aside>'''
+    page='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SpliceLink Network Analysis Report</title><style>body{font:15px/1.65 system-ui;margin:40px auto;max-width:1150px;padding:0 25px;color:#233a44;background:#f9faf8}h1,h2{color:#12575b}table{border-collapse:collapse;display:block;overflow:auto;font-size:12px}td,th{padding:7px;border-bottom:1px solid #d9e1df;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:18px;border:1px solid #d9e1df}aside{padding:16px;background:#fff1d6}</style><h1>SpliceLink · Co-Splicing Network Report</h1><aside>Network co-usage, predictive importance, and factor loadings represent statistical associations rather than direct causal proof or experimentally validated hubs. Unassigned, missing, and excluded events are retained in the audit tables.</aside>'''
     def bars(labels,values,title):
         if not len(labels):return ''
         height=40+len(labels)*25;maximum=max(max(values),1e-9);svg=[]
@@ -143,38 +143,38 @@ def write_report(out,summary):
             svg.append(f'<text x="2" y="{30+i*25}" font-size="12">{html.escape(str(label))}</text><rect x="170" y="{17+i*25}" height="17" width="{450*v/maximum:.2f}" fill="#398475"/><text x="{175+450*v/maximum:.2f}" y="{30+i*25}" font-size="11">{v:.3g}</text>')
         return f'<h2>{title}</h2><svg role="img" aria-label="{title}" viewBox="0 0 720 {height}">'+''.join(svg)+'</svg>'
     if 'eligible_events' in summary:
-        page+='<div style="display:flex;gap:35px;margin:25px 0;flex-wrap:wrap">'+''.join(f'<div><strong style="font-size:28px">{summary[k]:,}</strong><br>{label}</div>' for k,label in [('input_events','输入事件'),('eligible_events','质控合格'),('assigned_events','模块归属'),('biological_units','干预目标轮廓' if summary.get('value_kind')=='response' else '生物学单位')])+'</div>'
-        page+=f'<p>网络方法：<strong>{html.escape(summary["method"])}</strong>。实际建网 {summary.get("network_events",summary["eligible_events"]):,} 个事件；上限 {summary.get("feature_cap") or "不限量"}。质控排除和上限未选入分别记录。</p>'
-        if summary.get('value_kind')=='response':page+='<p>本次输入是扰动 ΔPSI 百分点；列表示干预响应轮廓。不是样本 PSI、计数或独立患者。</p>'
-        if summary['method']=='consensus':page+='<p>内部 24 次单位子抽样用于建立共识图；内部共聚类支持不能当作独立稳定性。下方只有外层重新构图、重新聚类才属于重拟合验证。</p>'
+        page+='<div style="display:flex;gap:35px;margin:25px 0;flex-wrap:wrap">'+''.join(f'<div><strong style="font-size:28px">{summary[k]:,}</strong><br>{label}</div>' for k,label in [('input_events','Input events'),('eligible_events','QC-eligible'),('assigned_events','Assigned to modules'),('biological_units','Perturbation profiles' if summary.get('value_kind')=='response' else 'Biological units')])+'</div>'
+        page+=f'<p>Network method: <strong>{html.escape(summary["method"])}</strong>. Events entering network: {summary.get("network_events",summary["eligible_events"]):,}; feature cap: {summary.get("feature_cap") or "Unlimited"}. QC exclusions and feature-cap exclusions are logged separately.</p>'
+        if summary.get('value_kind')=='response':page+='<p>Inputs represent perturbation dPSI shifts across intervention profiles rather than sample-level PSI or independent patient counts.</p>'
+        if summary['method']=='consensus':page+='<p>Internal 24-subsample consensus aggregation stabilizes graph construction; evaluate independent stability only from outer full-pipeline refits below.</p>'
         if summary.get('qc_profile')=='unit_robust':
-            page+='<h2>单单位影响与读数质控</h2><p>每个生物学单位总权重为 1；排除超过或等于 50% 变异由单个单位贡献的事件。所有排除原因保留在事件审计表，所有条件的逐样本观测共同建网。</p>'
-            page+='<p>'+('已按逐样本有效支持读数 ≥10 掩蔽低覆盖测量。' if summary.get('read_support_available') else '未提供读数支持矩阵，未执行读数覆盖质控；仅根据已观测 PSI 检查缺失、变异与单位影响。')+'</p>'
-        if summary['method']=='jackknife':page+='<p>每条候选边逐一删除生物学单位的全部观测，取 Spearman 与 Pearson 相关的最小值构图。该步骤控制构建时的单单位依赖，不能替代下方的外层完整重拟合与独立生物学验证。</p>'
-        if summary.get('merge_modules'):page+='<p>已启用原生 WGCNA 模块特征向量合并（cutHeight=0.25），保留合并前归属；外层每次重拟合也执行相同合并。这是借鉴标准方法的探索性扩展，尚未证明能提高独立数据上的稳定性。</p>'
-        if not summary.get('stability'):page+='<aside>本次尚未附入外层完整重拟合，模块稳定性未验证。</aside>'
+            page+='<h2>Single-Unit Influence and Read-Support QC</h2><p>Each biological unit receives total weight 1; events where a single unit contributes >= 50% of variance are excluded. All exclusion reasons are preserved in the event audit, and all sample-level observations are modeled jointly.</p>'
+            page+='<p>'+('Low-depth observations with effective read support < 10 were masked per sample.' if summary.get('read_support_available') else 'No read-support matrix was supplied; QC evaluated missingness, variance, and single-unit influence on observed PSI only.')+'</p>'
+        if summary['method']=='jackknife':page+='<p>Each candidate edge leaves out one biological unit at a time and takes the conservative minimum of Spearman and Pearson correlations to bound single-unit leverage.</p>'
+        if summary.get('merge_modules'):page+='<p>Module eigengene merging (cutHeight = 0.25) is enabled across both primary and outer-refit partitions while preserving pre-merge assignments.</p>'
+        if not summary.get('stability'):page+='<aside>Outer resampling refits were not requested for this run; partition stability is unverified.</aside>'
         if summary.get('pathway_enrichment'):
-            f=summary['pathway_enrichment'];page+=f'<h2>功能解释</h2><p>背景：实际入网事件（含未分配事件）对应的 {f["background_genes"]} 个唯一明确基因，再取数据库可注释部分；{f["tested_modules"]} 个可检验模块，共 {f["tests"]} 次基因集检验。至少一个条目 q≤0.05 的模块为 {f["significant_modules"]} 个。相同基因不因多个剪接事件而重复计数；这不是调控边或剪接机制的实验验证。基因集：{html.escape(f["gene_set_collection"])}。</p>'
+            f=summary['pathway_enrichment'];page+=f'<h2>Pathway Interpretation</h2><p>Background: {f["background_genes"]} unique annotated host genes entering the network (including unassigned events); {f["tested_modules"]} testable modules across {f["tests"]} gene-set tests ({f["significant_modules"]} modules with at least one term at q <= 0.05). Multiple events within the same host gene are deduplicated to one gene entry. Collection: {html.escape(f["gene_set_collection"])}.</p>'
     if (out/'modules.tsv').exists():
         m=pd.read_csv(out/'modules.tsv',sep='\t');m=m[m.module.ne(0)].nlargest(20,'events')
-        page+=bars(['M'+str(int(x)) for x in m.module],m.events.tolist(),'模块规模（最多显示 20 个）')
+        page+=bars(['M'+str(int(x)) for x in m.module],m.events.tolist(),'Module sizes (top 20 non-grey modules)')
     if (out/'model/selection.tsv').exists():
-        w=pd.read_csv(out/'model/selection.tsv',sep='\t');page+=bars(w.expert.tolist(),w.weight.tolist(),'训练内学习的集成权重')
-        page+='<p>权重仅由训练内个体划分学习。以下训练内误差用于选择权重，不作为独立验证结果。</p>'
+        w=pd.read_csv(out/'model/selection.tsv',sep='\t');page+=bars(w.expert.tolist(),w.weight.tolist(),'In-training cross-validated ensemble weights')
+        page+='<p>Weights are learned strictly within training donor splits and are not used as independent held-out validation metrics.</p>'
     if (out/'stability/stability.tsv').exists():
         b=pd.read_csv(out/'stability/stability.tsv',sep='\t');valid=b.within_module_coassignment.dropna()
-        page+=f'<h2>模块重采样</h2><p>请求 {int(b.requested_replicates.iloc[0])} 次，完成 {int(b.successful_replicates.iloc[0])} 次；已归属事件支持度中位数 {valid.median():.3f}。这不是 hub 置信度或 P 值。</p>'
-        if len(valid) and valid.median()<.5:page+='<aside>模块归属在重采样中变化较大；分析完成不代表模块稳定。请结合逐事件支持度使用结果。</aside>'
+        page+=f'<h2>Module Resampling Stability</h2><p>Requested {int(b.requested_replicates.iloc[0])} refits, completed {int(b.successful_replicates.iloc[0])}; median within-module co-assignment support among assigned events = {valid.median():.3f} (distinct from hub significance or P values).</p>'
+        if len(valid) and valid.median()<.5:page+='<aside>Module assignments vary substantially across outer refits; interpret individual events alongside per-event co-assignment support.</aside>'
         if summary.get('stability',{}).get('development_replicates'):
-            scope=summary['stability'];page+=f'<p>其中前 {scope["development_replicates"]} 次用于开发。未用于调参的后 {scope["confirmation_replicates"]} 次内部确认支持度中位数为 {scope["confirmation_summary"]["event_support_median"]:.3f}；仍属于同一队列，不是外部人群复现。</p>'
+            scope=summary['stability'];page+=f'<p>First {scope["development_replicates"]} refits were allocated to development; the held-out {scope["confirmation_replicates"]} confirmation refits yielded median event support = {scope["confirmation_summary"]["event_support_median"]:.3f} within the same cohort.</p>'
         stats=summary.get('stability',{}).get('partition_metrics')
-        if stats:page+='<p>覆盖加权支持 '+str(round(stats['coverage_weighted_support'],3))+'；共成员 pair-F1 '+str(round(stats['pair_f1'],3))+'；未归属作为单例的 ARI '+str(round(stats['singleton_grey_ari'],3))+'。同时检查覆盖率与模块大小，避免把大片未归属误算为稳定模块。</p>'
+        if stats:page+='<p>Coverage-weighted support: '+str(round(stats['coverage_weighted_support'],3))+'; co-membership pair-F1: '+str(round(stats['pair_f1'],3))+'; singleton-grey ARI: '+str(round(stats['singleton_grey_ari'],3))+'.</p>'
     if summary.get('differential'):
-        d=summary['differential'];page+=f'<h2>条件关联变化</h2><p>{html.escape(d["a"])} 对比 {html.escape(d["b"])}：{d["tested_edges"]:,} 条可估计边，{d["q05_edges"]:,} 条 q&lt;0.05；{d["nonestimable_edges"]} 条不可估计边保留为 NA。</p>'
+        d=summary['differential'];page+=f'<h2>Differential Co-Splicing</h2><p>{html.escape(d["a"])} vs {html.escape(d["b"])}: {d["tested_edges"]:,} estimable edges ({d["q05_edges"]:,} at q &lt; 0.05; {d["nonestimable_edges"]} non-estimable edges retained as NA).</p>'
     if summary.get('study'):
         s=summary['study'];a=summary['study_interpretation']
-        page+='<h2>研究级共同网络</h2><p>'+html.escape(s['study_id'])+' · '+str(s['samples'])+' 个逐样本观测 · '+str(s['biological_units'])+' 个独立单位；'+str(len(s['conditions']))+' 个条件共同建网。</p><p>固定网络 ID：'+s['network_id']+'</p><p>默认模块—条件分析：'+str(a['tests_estimable'])+'/'+str(a['tests_requested'])+' 个可估计检验；全部对比复用固定模块。</p><p><a href="interpretations/default/report.html">查看逐模块条件效应、配对设计、NA 与方差诊断</a>（结果 ZIP 内可直接打开）。</p><aside>共同网络反映跨条件共同响应，不证明条件内部共调控。模块—条件 P 值是同研究探索性结果，不能替代外部生物学验证。</aside>'
-    page+=''.join(tables)+'<details><summary>完整参数、来源与解释边界</summary><pre>'+html.escape(safe)+'</pre></details></html>'
+        page+='<h2>Study-Wide Shared Network</h2><p>'+html.escape(s['study_id'])+' · '+str(s['samples'])+' sample observations · '+str(s['biological_units'])+' independent biological units across '+str(len(s['conditions']))+' conditions.</p><p>Frozen network ID: '+s['network_id']+'</p><p>Default module-condition tests: '+str(a['tests_estimable'])+'/'+str(a['tests_requested'])+' estimable (reusing fixed modules across all contrasts).</p><p><a href="interpretations/default/report.html">Open per-module condition effects, paired-design diagnostics, and variance decomposition</a> (directly accessible inside results.zip).</p><aside>A study-wide network captures shared variation across conditions and does not by itself establish within-condition causal co-regulation.</aside>'
+    page+=''.join(tables)+'<details><summary>Complete parameters, provenance, and interpretation boundaries</summary><pre>'+html.escape(safe)+'</pre></details></html>'
     (out/'report.html').write_text(page,encoding='utf-8')
     with zipfile.ZipFile(out/'results.zip','w',zipfile.ZIP_DEFLATED) as z:
         for p in out.rglob('*'):

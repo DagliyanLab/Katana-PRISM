@@ -3,35 +3,122 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Katana-PRISM (v1.0.8) — Interactive Live Report Showcase</title>
+  <title>Katana-PRISM (v1.0.8) — Documentation &amp; Live Interactive Splicing Portal</title>
+  <meta name="description" content="Integrated framework and standalone Python packages for alternative splicing qualification (SpliceManifold), cis-regulatory RBP &amp; NMD/UniProt maps (SpliceTrace / scSpliceTrace), debiased co-splicing networks (SpliceLink / scSpliceLink), and interactive reporting (Katana Studio) across bulk and Smart-seq2/3 RNA-seq." />
   <style>
     :root {
       --navy: #051c2c;
+      --navy-mid: #0c2d48;
       --blue: #2251ff;
-      --cerulean: #0077c8;
-      --slate: #475569;
+      --cerulean: #0284c7;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --purple: #5b21b6;
+      --ink: #0f172a;
+      --slate: #334155;
       --muted: #64748b;
       --bg: #f8fafc;
       --card: #ffffff;
       --border: #e2e8f0;
+      --code-bg: #0f172a;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
-      color: var(--navy);
-      line-height: 1.55;
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: linear-gradient(135deg, #051c2c 0%, #0b2e4a 65%, #123e66 100%);
-      color: #ffffff;
-      padding: 52px 24px 46px;
-      border-bottom: 4px solid var(--blue);
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88em;
+      background: #eef2f6;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: none;
+      font-size: 13px;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Top Navigation */
+    .topnav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(5, 28, 44, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .topnav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 56px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+    }
+    .brand-ver {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(34, 81, 255, 0.35);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+    }
+    .nav-links a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: #ffffff; }
+    .nav-links a.nav-gh {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Hero Header */
+    header.hero {
+      background: linear-gradient(135deg, #051c2c 0%, #0b2e4a 62%, #103c63 100%);
+      color: #ffffff;
+      padding: 54px 0 48px;
+      border-bottom: 4px solid var(--blue);
     }
     .eyebrow {
       font-size: 12px;
@@ -39,19 +126,26 @@
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: #93c5fd;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     h1 {
-      margin: 0 0 14px;
-      font-size: 34px;
+      margin: 0 0 16px;
+      font-size: clamp(28px, 3.4vw, 38px);
       line-height: 1.2;
       letter-spacing: -0.02em;
+      max-width: 960px;
     }
     .subtitle {
-      max-width: 820px;
+      max-width: 880px;
       font-size: 16.5px;
       color: #dbeafe;
-      margin: 0 0 22px;
+      margin: 0 0 26px;
+      line-height: 1.6;
+    }
+    .subtitle code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.24);
     }
     .top-links {
       display: flex;
@@ -62,38 +156,112 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 18px;
-      border-radius: 6px;
+      padding: 11px 18px;
+      border-radius: 7px;
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn-primary {
       background: var(--blue);
       color: #ffffff;
-      box-shadow: 0 4px 14px rgba(34, 81, 255, 0.35);
+      box-shadow: 0 4px 14px rgba(34, 81, 255, 0.38);
+    }
+    .btn-teal {
+      background: #0d9488;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.32);
     }
     .btn-outline {
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.28);
     }
-    main { padding: 40px 24px 64px; }
-    .grid {
+
+    /* Sections */
+    section.block {
+      padding: 44px 0 12px;
+      scroll-margin-top: 68px;
+    }
+    .section-head {
+      margin-bottom: 22px;
+    }
+    .section-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+    .section-head h2 {
+      margin: 0 0 8px;
+      font-size: 25px;
+      color: var(--navy);
+      letter-spacing: -0.015em;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--slate);
+      font-size: 15px;
+      max-width: 860px;
+    }
+
+    /* Architecture & Pillars */
+    .arch-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 20px rgba(5, 28, 44, 0.04);
+      margin-bottom: 22px;
+    }
+    .arch-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 16px;
+    }
+    .pillar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--blue);
+      border-radius: 9px;
+      padding: 18px 20px;
+    }
+    .pillar.teal { border-top-color: var(--teal); }
+    .pillar.amber { border-top-color: var(--amber); }
+    .pillar.purple { border-top-color: var(--purple); }
+    .pillar h3 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      color: var(--navy);
+    }
+    .pillar p {
+      margin: 0;
+      font-size: 13.6px;
+      color: var(--slate);
+    }
+
+    /* Live Demo Cards */
+    .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
       gap: 24px;
-      margin-bottom: 36px;
     }
-    @media (max-width: 600px) {
-      .grid { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 28px;
       box-shadow: 0 4px 18px rgba(5, 28, 44, 0.04);
       display: flex;
@@ -106,19 +274,23 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      padding: 4px 9px;
-      border-radius: 4px;
+      padding: 4px 10px;
+      border-radius: 5px;
       background: #eff6ff;
       color: var(--blue);
       margin-bottom: 12px;
     }
-    .card h2 {
+    .badge.sc {
+      background: #f0fdfa;
+      color: var(--teal);
+    }
+    .card h3 {
       margin: 0 0 10px;
       font-size: 21px;
       color: var(--navy);
     }
     .card p {
-      margin: 0 0 18px;
+      margin: 0 0 16px;
       color: var(--slate);
       font-size: 14.5px;
     }
@@ -128,7 +300,7 @@
       color: var(--slate);
       font-size: 13.8px;
     }
-    .features li { margin-bottom: 6px; }
+    .features li { margin-bottom: 7px; }
     .cta-main {
       display: block;
       text-align: center;
@@ -138,8 +310,9 @@
       font-weight: 600;
       font-size: 14.5px;
       padding: 12px 16px;
-      border-radius: 6px;
+      border-radius: 7px;
       margin-bottom: 14px;
+      transition: background 0.15s ease;
     }
     .cta-main:hover { background: var(--blue); }
     .sub-apps-label {
@@ -166,122 +339,796 @@
       text-decoration: none;
     }
     .pill:hover { background: #e0f2fe; }
-    .quickstart {
+
+    /* Interactive Sub-Module Tabs */
+    .module-hub {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(5, 28, 44, 0.04);
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px 0;
+      gap: 6px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--slate);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 15px;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--navy);
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--blue);
+      border-color: var(--border);
+      box-shadow: 0 1px 0 var(--card);
+    }
+    .tab-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tab-btn.active .tab-tag {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .tab-panel {
+      display: none;
+      padding: 28px;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    .mod-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mod-header h3 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--navy);
+    }
+    .mod-header p {
+      margin: 0;
+      color: var(--slate);
+      font-size: 14.8px;
+      max-width: 780px;
+    }
+    .mod-readme-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 8px 13px;
+      border-radius: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .mod-readme-link:hover { background: #dbeafe; }
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .mod-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .mod-box strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .mod-box span {
+      font-size: 13.6px;
+      color: var(--ink);
+    }
+
+    /* Code Blocks with Copy Button */
+    .code-wrap {
+      position: relative;
+      margin: 14px 0 20px;
+    }
+    .code-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px 8px 0 0;
+      border-bottom: 1px solid #334155;
+    }
+    .copy-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      padding: 15px 18px;
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* Clean Tables */
+    .table-wrap {
+      overflow-x: auto;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 26px 28px;
     }
-    .quickstart h3 {
-      margin: 0 0 8px;
-      font-size: 18px;
+    table.doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.6px;
     }
-    .quickstart p {
-      margin: 0 0 14px;
-      color: var(--slate);
-      font-size: 14px;
+    table.doc-table th,
+    table.doc-table td {
+      text-align: left;
+      vertical-align: top;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
     }
-    pre {
-      margin: 0;
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 16px 18px;
-      border-radius: 7px;
-      overflow-x: auto;
-      font-size: 13px;
-      line-height: 1.5;
+    table.doc-table th {
+      background: #f1f5f9;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
+    table.doc-table tr:last-child td { border-bottom: none; }
+
     footer {
+      margin-top: 56px;
+      background: #ffffff;
       text-align: center;
-      padding: 22px;
+      padding: 28px 24px;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 13.5px;
       border-top: 1px solid var(--border);
     }
+    footer a { color: var(--blue); text-decoration: none; font-weight: 600; }
   </style>
 </head>
 <body>
-  <header>
+  <nav class="topnav" aria-label="Primary navigation">
+    <div class="container topnav-inner">
+      <a class="brand" href="#top">
+        <span>Katana-PRISM</span>
+        <span class="brand-ver">v1.0.8</span>
+      </a>
+      <div class="nav-links">
+        <a href="#overview">Architecture</a>
+        <a href="#live-demos">Live Reports</a>
+        <a href="#modules">Sub-Module Guides</a>
+        <a href="#paths">Choose Your Path</a>
+        <a href="#inputs">Input Templates</a>
+        <a href="#boundaries">Sample-Size Guide</a>
+        <a class="nav-gh" href="https://github.com/Taratype0/Katana-PRISM">GitHub Repo &nearr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
     <div class="container">
-      <div class="eyebrow">Katana-PRISM v1.0.8 · Live Interactive Showcase</div>
-      <h1>Precision Alternative Splicing, Co-Splicing Networks &amp; Cis-Regulatory RBP Consequences</h1>
+      <div class="eyebrow">Katana-PRISM v1.0.8 &middot; Bulk &amp; Full-Length Single-Cell (Smart-seq2/3) RNA-Seq</div>
+      <h1>An Integrated Framework for Alternative Splicing, Cis-Regulatory RBP Maps, Co-Splicing Networks &amp; Isoform Consequences</h1>
       <p class="subtitle">
-        Explore complete, zero-install 8-chapter interactive Katana-PRISM HTML reports and embedded analytical workbenches across both Bulk RNA-seq and full-length Single-Cell Smart-seq3 workflows.
+        Run end-to-end from <code>FASTQ</code> or coordinate-sorted <code>BAM</code> via Nextflow DSL2, or install any of our <strong>six standalone Python packages</strong> (<code>splicemanifold</code>, <code>splicetrace</code>, <code>splicelink</code>, <code>scsplicetrace</code>, <code>scsplicelink</code>, <code>katana-studio</code>) directly on existing <code>rMATS</code> or <code>Smart-seq2/3</code> splicing matrices.
       </p>
       <div class="top-links">
-        <a class="btn btn-primary" href="bulk/REPORT.html">Launch Live Bulk Report</a>
-        <a class="btn btn-primary" href="singlecell/REPORT.html">Launch Live Single-Cell Report</a>
-        <a class="btn btn-outline" href="https://github.com/Taratype0/Katana-PRISM">GitHub Repository (v1.0.8)</a>
+        <a class="btn btn-primary" href="bulk/REPORT.html">Launch Live Bulk Report &rarr;</a>
+        <a class="btn btn-teal" href="singlecell/REPORT.html">Launch Live Smart-seq3 Report &rarr;</a>
+        <a class="btn btn-outline" href="#modules">Explore Sub-Module Manuals</a>
+        <a class="btn btn-outline" href="https://github.com/Taratype0/Katana-PRISM">GitHub Repository</a>
       </div>
     </div>
   </header>
 
   <main>
-    <div class="container">
-      <div class="grid">
-        <div class="card">
-          <div>
-            <span class="badge">Bulk RNA-Seq · 4 Contrasts · 8 Chapters</span>
-            <h2>Bulk RNA-Seq Reference Benchmark Report</h2>
-            <p>
-              End-to-end multi-contrast showcase (`2 × 2` factorial design, <em>n</em> = 12) demonstrating `PS-DAS` precision qualification, 4-layer cross-paradigm isoform synthesis, `SpliceLink` co-splicing modules, and `SpliceTrace` 13-channel RBP &amp; Swiss-Prot/NMD modeling.
-            </p>
-            <ul class="features">
-              <li><strong>Ch 01–02:</strong> Strandedness QC, 5′ → 3′ coverage, Empirical-Bayes PSI PCA/UMAP</li>
-              <li><strong>Ch 03–05:</strong> PS-DAS vs. raw rMATS, SUPPA2 AF/AL &amp; stageR DTU uplift, GO/KEGG ORA</li>
-              <li><strong>Ch 06–08:</strong> `SpliceLink` signed TOM hubs, `Rbfox1`/`Ptbp2` maps, 50-nt EJC NMD &amp; BAM RPKM Sashimi</li>
-            </ul>
-          </div>
-          <div>
-            <a class="cta-main" href="bulk/REPORT.html">Open Full Interactive Bulk Report (REPORT.html) &rarr;</a>
-            <div class="sub-apps-label">Direct Embedded Interactive Workbenches</div>
-            <div class="pills">
-              <a class="pill" href="bulk/outputs/synthesis/CANDIDATE_GENE_WORKBENCH.html">Candidate Gene 2&times;2 Workbench</a>
-              <a class="pill" href="bulk/outputs/network/browser/SPLICE_NETWORK_EXPLORER.html">SpliceLink Network Explorer</a>
-              <a class="pill" href="bulk/outputs/landscape/PSI_MATRIX.html">PSI Matrix Explorer</a>
-            </div>
-          </div>
+    <!-- 1. ARCHITECTURE & 4 PILLARS -->
+    <section class="block" id="overview">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">End-to-End Architecture</div>
+          <h2>From Splice-Junction Counts to Upstream Regulators &amp; Downstream Proteome Remodeling</h2>
+          <p>Katana-PRISM connects multi-layer splice quantification to four precision-calibrated statistical engines and an interactive workspace across shared genomic and donor coordinates.</p>
         </div>
 
-        <div class="card">
-          <div>
-            <span class="badge">Single-Cell Smart-seq3 · Donor-Aware · 8 Chapters</span>
-            <h2>Single-Cell Smart-seq3 Reference Benchmark Report</h2>
-            <p>
-              Full-length single-cell showcase (240 cells across 8 biological donors and 3 neural cell populations) featuring two-tier population switching, donor-aware `scSpliceLink` topology, and `scSpliceTrace` donor-stratified RBP &amp; proteome consequence inference.
-            </p>
-            <ul class="features">
-              <li><strong>Ch 01–02:</strong> Cell/donor depth diagnostics &amp; precision-weighted Event-PSI UMAP</li>
-              <li><strong>Ch 03–05:</strong> Two-tier global &amp; cell-subtype switching (`Excitatory_L23`, `Parvalbumin_GABA`, `Astrocytes`)</li>
-              <li><strong>Ch 06–08:</strong> Donor-aware `scSpliceLink` modules, `scSpliceTrace` cis-maps &amp; single-cell GeneCards</li>
-            </ul>
+        <div class="arch-card">
+          <img src="assets/graphical_abstract.svg" alt="Katana-PRISM five-stage architecture: Transcriptomic Inputs, SpliceManifold, SpliceTrace, SpliceLink, and Katana Studio" />
+        </div>
+
+        <div class="pillars">
+          <div class="pillar teal">
+            <h3>1. Asymmetric Switch Rescue (PS-DAS)</h3>
+            <p>Replaces symmetric read-depth cutoffs with a raw-count Jeffreys posterior precision gate (<code>SE &le; 0.16</code>), cutting low-depth background noise by ~70% while rescuing NMD poison exons and state-specific receptors.</p>
           </div>
-          <div>
-            <a class="cta-main" href="singlecell/REPORT.html">Open Full Interactive Single-Cell Report (REPORT.html) &rarr;</a>
-            <div class="sub-apps-label">Direct Embedded Interactive Workbenches</div>
-            <div class="pills">
-              <a class="pill" href="singlecell/outputs/synthesis/CANDIDATE_GENE_WORKBENCH.html">Single-Cell Gene Workbench</a>
-              <a class="pill" href="singlecell/outputs/network/browser/SPLICE_NETWORK_EXPLORER.html">scSpliceLink Explorer</a>
-              <a class="pill" href="singlecell/outputs/landscape/PSI_MATRIX.html">Cell/Donor PSI Explorer</a>
+          <div class="pillar">
+            <h3>2. Label-Free Splicing Manifolds</h3>
+            <p>Stabilizes sparse bulk and <code>Smart-seq2/3</code> <code>PSI</code> matrices toward each event&rsquo;s global mean (<code>&kappa; = 10</code>) without using condition labels, sharpening cell-state separation 4.0-fold over naive mean imputation.</p>
+          </div>
+          <div class="pillar amber">
+            <h3>3. 13-Channel RBP Maps &amp; Bilateral NMD</h3>
+            <p>Reconstructs exon-included and skipped mature mRNAs across 169 human / 168 mouse RBPs (621 PWMs) with FWL sequence-bias adjustment, gene-block / <code>2^D</code> donor permutation, <code>50-nt EJC</code> NMD, and Swiss-Prot projection.</p>
+          </div>
+          <div class="pillar purple">
+            <h3>4. Debiased Co-Splicing Modules</h3>
+            <p><code>SpliceLink</code> and <code>scSpliceLink</code> subtract binomial read-depth noise (<code>ExcessBioVar</code>), cap single-donor leverage, zero trivial intra-gene pairs, and bridge modules directly to driving cis-RBP families.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LIVE INTERACTIVE DEMO REPORTS -->
+    <section class="block" id="live-demos">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Zero-Install Interactive Showcase</div>
+          <h2>Browse Full 8-Chapter HTML Reports &amp; Embedded Workbenches</h2>
+          <p>Every Katana-PRISM run compiles a self-contained offline <code>REPORT.html</code> paired with SHA256-verified plot source TSVs. Click below to test both modalities live in your browser.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div>
+              <span class="badge">Bulk RNA-Seq &middot; 4 Contrasts &middot; 8 Chapters</span>
+              <h3>Bulk RNA-Seq Reference Benchmark Report</h3>
+              <p>
+                Multi-contrast <code>2 &times; 2</code> factorial showcase (<em>n</em> = 12) demonstrating <code>PS-DAS</code> qualification, multi-caller isoform convergence, <code>SpliceLink</code> co-splicing modules, and <code>SpliceTrace</code> 13-channel RBP &amp; Swiss-Prot/NMD modeling.
+              </p>
+              <ul class="features">
+                <li><strong>Ch 01&ndash;02:</strong> Strandedness QC, 5&prime; &rarr; 3&prime; gene-body coverage, Empirical-Bayes Z-PSI PCA &amp; UMAP</li>
+                <li><strong>Ch 03&ndash;05:</strong> <code>PS-DAS</code> vs raw <code>rMATS</code>, <code>DEXSeq</code> / <code>stageR</code> DTU / <code>SUPPA2</code> convergence, GO &amp; KEGG ORA</li>
+                <li><strong>Ch 06&ndash;08:</strong> <code>SpliceLink</code> signed TOM hubs, <code>Rbfox1</code>/<code>Ptbp2</code> maps, <code>50-nt EJC</code> NMD &amp; BAM RPKM Sashimi</li>
+              </ul>
+            </div>
+            <div>
+              <a class="cta-main" href="bulk/REPORT.html">Open Full Interactive Bulk Report (REPORT.html) &rarr;</a>
+              <div class="sub-apps-label">Direct Embedded Interactive Sub-Apps</div>
+              <div class="pills">
+                <a class="pill" href="bulk/outputs/synthesis/CANDIDATE_GENE_WORKBENCH.html">Candidate Gene 2&times;2 Workbench</a>
+                <a class="pill" href="bulk/outputs/network/browser/SPLICE_NETWORK_EXPLORER.html">SpliceLink Network Explorer</a>
+                <a class="pill" href="bulk/outputs/cross_paradigm/CROSS_PARADIGM_EXPLORER.html">Cross-Paradigm Explorer</a>
+                <a class="pill" href="bulk/outputs/landscape/PSI_MATRIX.html">PSI Matrix Browser</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div>
+              <span class="badge sc">Single-Cell Smart-seq3 &middot; Donor-Aware &middot; 8 Chapters</span>
+              <h3>Single-Cell Smart-seq3 Reference Benchmark Report</h3>
+              <p>
+                Full-length single-cell showcase (240 cells across 8 biological donors and 3 neural populations) featuring two-tier subtype switching, donor-aware <code>scSpliceLink</code> topology, and <code>scSpliceTrace</code> RBP &amp; proteome surgery.
+              </p>
+              <ul class="features">
+                <li><strong>Ch 01&ndash;02:</strong> Per-cell/donor fragment depth &amp; precision-weighted Splicing vs Expression UMAP (<code>&Delta;kNN</code>)</li>
+                <li><strong>Ch 03&ndash;05:</strong> Global &amp; subtype switching (<code>Excitatory_L23</code>, <code>Parvalbumin_GABA</code>, <code>Astrocytes</code>)</li>
+                <li><strong>Ch 06&ndash;08:</strong> Donor-aware <code>scSpliceLink</code> modules, <code>scSpliceTrace</code> donor sign-flip maps &amp; GeneCards</li>
+              </ul>
+            </div>
+            <div>
+              <a class="cta-main" href="singlecell/REPORT.html">Open Full Interactive Single-Cell Report (REPORT.html) &rarr;</a>
+              <div class="sub-apps-label">Direct Embedded Interactive Sub-Apps</div>
+              <div class="pills">
+                <a class="pill" href="singlecell/outputs/synthesis/CANDIDATE_GENE_WORKBENCH.html">Single-Cell Gene Workbench</a>
+                <a class="pill" href="singlecell/outputs/network/browser/SPLICE_NETWORK_EXPLORER.html">scSpliceLink Explorer</a>
+                <a class="pill" href="singlecell/outputs/landscape/PSI_MATRIX.html">Cell &amp; Donor PSI Browser</a>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="quickstart">
-        <h3>Run Self-Contained 1-Minute Verification (`-profile test` &amp; `-profile test_sc`)</h3>
-        <p>Verify the complete Katana-PRISM v1.0.8 Nextflow DSL2 pipeline out of the box with bundled minimal reference fixtures:</p>
-        <pre><code># 1. Bulk RNA-seq quick verification (~30-45s -> test_bulk_out/report/REPORT.html)
-nextflow run Taratype0/Katana-PRISM -r main -profile test,docker --outdir test_bulk_out
+    <!-- 3. INTERACTIVE SUB-MODULE DOCUMENTATION HUB -->
+    <section class="block" id="modules">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Modular Software Manual</div>
+          <h2>Sub-Module Guides, CLI Usage &amp; Output File Dictionaries</h2>
+          <p>Every downstream statistical engine can be installed and executed independently via <code>pip</code> without Nextflow, or orchestrated end-to-end through <code>main.nf</code>. Select any module tab below:</p>
+        </div>
 
-# 2. Single-cell Smart-seq3 quick verification (~30-45s -> test_sc_out/report/REPORT.html)
-nextflow run Taratype0/Katana-PRISM -r main -profile test_sc,docker --outdir test_sc_out</code></pre>
+        <div class="module-hub">
+          <div class="tab-bar" role="tablist" aria-label="Katana-PRISM Sub-Modules">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="module-katana">Katana Engine <span class="tab-tag">Nextflow</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-splicemanifold">SpliceManifold <span class="tab-tag">Bulk &amp; SC</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-splicetrace">SpliceTrace <span class="tab-tag">Bulk RBP/NMD</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-splicelink">SpliceLink <span class="tab-tag">Bulk Network</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-scsplicetrace">scSpliceTrace <span class="tab-tag">SC RBP/NMD</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-scsplicelink">scSpliceLink <span class="tab-tag">SC Network</span></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="module-studio">Katana Studio <span class="tab-tag">Report &amp; UI</span></button>
+          </div>
+
+          <!-- TAB 1: KATANA NEXTFLOW -->
+          <div class="tab-panel active" id="module-katana" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>Katana Nextflow DSL2 Orchestrator (<code>main.nf</code>)</h3>
+                <p>Unified cluster and container workflow connecting raw <code>FASTQ</code> or coordinate-sorted <code>BAM</code> libraries to multi-caller quantification and all downstream Katana-PRISM statistical modules.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM#readme">Full Root README &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Bulk Upstream Callers</strong><span>Single-pass <code>STAR</code>, zero-resort <code>htslib</code> BAM ingestion, <code>Qualimap</code>, <code>MultiQC</code>, <code>Salmon</code> + <code>DESeq2</code>, <code>DEXSeq</code>, <code>DRIMSeq/stageR</code>, <code>SUPPA2</code>, <code>rMATS-turbo</code></span></div>
+              <div class="mod-box"><strong>Single-Cell Upstream</strong><span><code>STARsolo</code> + <code>MARVEL</code> (<code>SE</code>, <code>MXE</code>, <code>RI</code>, <code>A5SS</code>, <code>A3SS</code>) or pre-quantified splicing/isoform usage matrices with parallel subtype contrast scattering</span></div>
+              <div class="mod-box"><strong>Supported Profiles</strong><span><code>docker</code>, <code>singularity</code>, <code>apptainer</code>, <code>conda</code>, <code>slurm</code>, <code>pdc_dardel</code>, plus 1-minute <code>test</code> &amp; <code>test_sc</code> self-verification</span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Quick Verification &amp; Production Bulk Execution</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code># 1-minute self-contained test (bundled 2.4 MB fixtures; zero downloads needed)
+nextflow run main.nf -profile test,docker --outdir test_bulk_out
+nextflow run main.nf -profile test_sc,docker --outdir test_sc_out
+
+# Production Bulk RNA-seq run (FASTQ or coordinate-sorted BAM in samplesheet.csv)
+nextflow run main.nf \
+  --mode complete \
+  --input samplesheet.csv \
+  --contrasts contrasts.csv \
+  --fasta GRCm39.primary_assembly.genome.fa \
+  --gtf gencode.vM33.annotation.gtf \
+  --species mouse \
+  --reference_build GRCm39 \
+  --outdir results \
+  -profile docker</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 2: SPLICEMANIFOLD -->
+          <div class="tab-panel" id="module-splicemanifold" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>SpliceManifold &amp; SpliceManifold-SC (<code>packages/splicemanifold</code>)</h3>
+                <p>Read-precision differential splicing qualification (<code>PS-DAS</code>) with asymmetric switch rescue, plus label-free Empirical-Bayes <code>PSI</code> clustermaps, donor-stratified PERMANOVA PCA, and precision-weighted splicing-vs-expression UMAPs.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/splicemanifold/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Why It Matters</strong><span>Standard <code>mean &ge; 20</code> filters discard ~66% of asymmetric switches (such as NMD poison exons); <code>PS-DAS</code> retains 74.6% while cutting background calls by 69.5%.</span></div>
+              <div class="mod-box"><strong>Key Defaults</strong><span><code>--fdr-cutoff 0.05</code>, <code>--dpsi-cutoff 0.10</code>, <code>--min-effective-reads 10</code>, <code>--max-jeffreys-se 0.16</code>, <code>--prior-kappa 10.0</code>, <code>--k-neighbors 12</code></span></div>
+              <div class="mod-box"><strong>Key Outputs</strong><span><code>ps_das_events.tsv</code>, <code>psi_matrix.tsv</code>, <code>psi_clustermap.svg</code>, <code>psi_pca.svg</code>, <code>sc_dual_psi_umap.svg</code>, <code>sc_cell_manifold_coordinates.tsv</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Standalone Installation &amp; Bulk / Single-Cell CLI</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/splicemanifold
+
+# Bulk RNA-seq directly from an rMATS output directory
+splicemanifold bulk \
+  --rmats-dir path/to/rmats_post \
+  --samples samplesheet.csv \
+  --contrasts contrasts.csv \
+  --outdir out_manifold
+
+# Single-cell Smart-seq2/3 precision UMAP &amp; host-expression Procrustes divergence (Delta_kNN)
+splicemanifold single-cell \
+  --psi sc_psi.tsv.gz \
+  --support sc_support.tsv.gz \
+  --metadata sc_cells.tsv \
+  --expression sc_expression.tsv.gz \
+  --cells-as-rows \
+  --outdir out_sc_manifold</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 3: SPLICETRACE -->
+          <div class="tab-panel" id="module-splicetrace" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>SpliceTrace (<code>packages/splicetrace</code>)</h3>
+                <p>Reconstructs 5&prime;&rarr;3&prime; exon-included and skipped mature mRNAs to map <strong>169 human / 168 mouse RBPs (621 PWMs)</strong> across 13 spatial/mature-RNA channels with FWL sequence-bias adjustment, cross-module RBP bridging, <code>50-nt EJC</code> NMD classification, and Swiss-Prot domain projection.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/splicetrace/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>False-Positive Control</strong><span>FWL orthogonalization removes GC, CpG, length, baseline <code>PSI</code>, and depth confounding; host-gene-block <code>maxT</code> permutation achieves <code>0 / 0 / 0</code> false positives on negative controls.</span></div>
+              <div class="mod-box"><strong>Bilateral Proteome Surgery</strong><span>Translates both inclusion and exclusion isoforms across all 5 event types, capturing inclusion-arm poison-exon NMD missed by skipping-only tools and mapping onto 32,408 Swiss-Prot proteins.</span></div>
+              <div class="mod-box"><strong>Key Outputs</strong><span><code>rbp_ranking.tsv</code>, <code>region_tests.tsv</code>, <code>motif_consequence_changes.tsv</code>, <code>module_rbp_bridge.tsv</code>, <code>protein_and_nmd_consequences.tsv</code>, <code>figures/style1..5_*.svg</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Standalone CLI (Contrast Scan + SpliceLink Bridge + NMD/UniProt)</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/splicetrace
+
+# Inspect curated 169-human / 168-mouse RBP motif catalog
+splicetrace --species human --list-rbps
+
+# Full 13-channel RBP map + Cross-Module RBP Bridge + 50-nt EJC NMD &amp; Swiss-Prot domains
+splicetrace \
+  --rmats path/to/rmats_post \
+  --fasta GRCh38.primary_assembly.genome.fa \
+  --gtf gencode.v44.annotation.gtf \
+  --species human \
+  --splicelink-modules out_splicelink/module_assignments.tsv \
+  --rbp-expression normalised_counts.tsv \
+  --output-dir out_splicetrace</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 4: SPLICELINK -->
+          <div class="tab-panel" id="module-splicelink" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>SpliceLink (<code>packages/splicelink</code>)</h3>
+                <p>Binomial-debiased, donor-equitable signed Topological Overlap (TOM) co-splicing network construction, eigengene trajectory scoring, and host-gene deduplicated pathway enrichment for bulk RNA-seq cohorts (recommended <code>N &ge; 12</code> libraries).</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/splicelink/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Why Standard WGCNA Struggles</strong><span>Low-depth exons exhibit high binomial sampling variance even when true biological inclusion is flat, causing raw-variance WGCNA to cluster noisy junctions.</span></div>
+              <div class="mod-box"><strong>Debiased Core</strong><span>Masks per-sample observations with <code>support &lt; 10</code>, subtracts expected binomial variance (<code>ExcessBioVar</code>), drops single-donor outliers (<code>&ge; 50%</code> variance), and clusters via Tukey <code>bicor</code> signed TOM.</span></div>
+              <div class="mod-box"><strong>Key Outputs</strong><span><code>module_assignments.tsv</code> (<code>kME</code> hubs), <code>module_scores.tsv</code> (PC1 trajectories), <code>module_summary.tsv</code>, <code>module_pathway_enrichment.tsv</code>, <code>event_selection_audit.tsv.gz</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Standalone CLI (From rMATS or Precomputed PSI Matrix)</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/splicelink
+
+# Direct from an rMATS directory + sample metadata
+splicelink \
+  --rmats-dir path/to/rmats_post \
+  --samples samplesheet.csv \
+  --gmt pathways.gmt \
+  --output-dir out_splicelink
+
+# Or from any custom events x samples PSI and read-support TSV matrix
+splicelink \
+  --usage psi_matrix.tsv \
+  --support depth_matrix.tsv \
+  --samples samplesheet.csv \
+  --annotation event_to_gene.tsv \
+  --output-dir out_splicelink</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 5: SCSPLICETRACE -->
+          <div class="tab-panel" id="module-scsplicetrace" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>scSpliceTrace (<code>packages/scsplicetrace</code>)</h3>
+                <p>Donor-stratified cis-regulatory RBP motif discovery, single-cell module bridging, and bilateral ORF / <code>50-nt EJC</code> NMD / Swiss-Prot domain consequence engine for full-length <code>Smart-seq2/3</code> cohorts.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/scsplicetrace/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Eliminates Pseudoreplication</strong><span>Cell-pooled Wilcoxon tests reach up to 70% false-positive rates under donor heterogeneity; <code>scSpliceTrace</code> aggregates within <code>donor &times; state</code> blocks and runs exact <code>2^D</code> donor sign-flip <code>maxT</code> permutation.</span></div>
+              <div class="mod-box"><strong>Automatic Donor Guardrails</strong><span>Population donor-level <code>FWER &le; 0.05</code> activates at <code>D &ge; 6</code> paired donors (<code>D &ge; 8</code> recommended); cohorts with <code>D &lt; 5</code> automatically report descriptive concordance without inflated FWER claims.</span></div>
+              <div class="mod-box"><strong>Key Outputs</strong><span><code>scsplicetrace_rbp_ranking.tsv</code>, <code>scsplicetrace_region_tests.tsv</code>, <code>scsplicetrace_event_contrasts.tsv</code>, <code>sc_module_rbp_bridge.tsv</code>, <code>sc_protein_and_nmd_consequences.tsv</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Standalone Single-Cell RBP &amp; Proteome CLI</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/scsplicetrace
+
+scsplicetrace \
+  --events sc_events.tsv \
+  --psi sc_psi.tsv.gz \
+  --support sc_support.tsv.gz \
+  --metadata sc_cells.tsv \
+  --fasta GRCh38.primary_assembly.genome.fa \
+  --gtf gencode.v44.annotation.gtf \
+  --species human \
+  --numerator Activated \
+  --denominator Resting \
+  --splicelink-modules out_scsplicelink/scsplicelink_modules.tsv \
+  --out out_scsplicetrace</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 6: SCSPLICELINK -->
+          <div class="tab-panel" id="module-scsplicelink" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>scSpliceLink (<code>packages/scsplicelink</code>)</h3>
+                <p>Single-cell <code>Smart-seq2/3</code> isoform co-usage network engine combining Hybrid-Manifold <code>ExcessBioVar</code> selection, donor-capped Kish precision weighting, Empirical-Bayes Fisher-<code>z</code> shrinkage, and zeroed intra-gene pairs.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/scsplicelink/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Prevents Same-Gene Artifacts</strong><span>Mutually exclusive isoforms of the same host gene correlate negatively by arithmetic construction; <code>scSpliceLink</code> explicitly zeroes intra-gene edges to uncover true trans-gene splicing modules.</span></div>
+              <div class="mod-box"><strong>Donor-Balanced Correlations</strong><span>Caps single-donor leverage via Kish effective sample size and shrinks noisy sparse-cell correlations in Fisher-<code>z</code> space (achieving 6.3&times; higher held-out co-usage correlation than <code>acorde</code>).</span></div>
+              <div class="mod-box"><strong>Key Outputs</strong><span><code>scsplicelink_modules.tsv</code>, <code>scsplicelink_edges.tsv</code>, <code>scsplicelink_selected_events.tsv</code>, <code>scsplicelink_event_audit.tsv</code>, <code>scsplicelink_module_enrichment.tsv</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Standalone Single-Cell Network CLI</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/scsplicelink
+
+scsplicelink \
+  --usage sc_psi.tsv.gz \
+  --support sc_support.tsv.gz \
+  --metadata sc_cells.tsv \
+  --event-genes sc_event_genes.tsv \
+  --host-expr sc_expression.tsv.gz \
+  --gmt pathways.gmt \
+  --out out_scsplicelink</code></pre>
+            </div>
+          </div>
+
+          <!-- TAB 7: KATANA STUDIO -->
+          <div class="tab-panel" id="module-studio" role="tabpanel">
+            <div class="mod-header">
+              <div>
+                <h3>Katana Studio &amp; Katana Report (<code>packages/katana_studio</code>)</h3>
+                <p>Compiles self-contained, SHA256-audited 8-chapter <code>REPORT.html</code> / <code>REPORT.zip</code> bundles (with zero missing plot-source TSVs) and launches the interactive local web workbench on port <code>18775</code>.</p>
+              </div>
+              <a class="mod-readme-link" href="https://github.com/Taratype0/Katana-PRISM/blob/main/packages/katana_studio/README.md">Package Manual &nearr;</a>
+            </div>
+            <div class="mod-grid">
+              <div class="mod-box"><strong>Offline Portable Reports</strong><span><code>REPORT.html</code> and its 4 sub-workbenches open directly in any browser without a server, while <code>outputs/views/</code> provides every chart&rsquo;s exact CSV/TSV table for custom re-plotting.</span></div>
+              <div class="mod-box"><strong>Interactive Local Workbench</strong><span><code>katana-studio</code> supports annotation-aware gene biotype filtering (mitochondrial, pseudogene, rRNA, protein-coding) without BAM reprocessing, live ORA, and native BAM RPKM Sashimi plots.</span></div>
+              <div class="mod-box"><strong>CLI Entrypoints</strong><span><code>katana-report bulk</code>, <code>katana-report single-cell</code>, and <code>katana-studio [REPORT.zip] --port 18775</code></span></div>
+            </div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Compile Report Archive &amp; Launch Local Workbench</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>pip install ./packages/katana_studio
+
+# Build self-contained 8-chapter REPORT.html + REPORT.zip from standalone outputs
+katana-report bulk \
+  --rmats path/to/rmats_post \
+  --samples samplesheet.csv \
+  --fasta genome.fa \
+  --gtf annotation.gtf \
+  --splicemanifold-dir out_manifold \
+  --splicelink-dir out_splicelink \
+  --splicetrace-dirs out_splicetrace \
+  --outdir out_report
+
+# Open interactive local web workspace at http://127.0.0.1:18775
+katana-studio out_report/REPORT.zip --port 18775</code></pre>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- 4. CHOOSE YOUR PATH -->
+    <section class="block" id="paths">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Workflow Selector</div>
+          <h2>Which Entry Point Should I Run?</h2>
+          <p>Match your starting files to the fastest execution path:</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Your Starting Data</th>
+                <th>Recommended Command</th>
+                <th>Requirements</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>60-Second Pipeline Verification</strong><br><span style="color:var(--muted)">Bundled 2.4 MB bulk &amp; single-cell fixtures</span></td>
+                <td><code>nextflow run main.nf -profile test,docker --outdir test_bulk_out</code><br><code>nextflow run main.nf -profile test_sc,docker --outdir test_sc_out</code></td>
+                <td>Nextflow &ge; 24.04 + Docker / Singularity / Apptainer</td>
+              </tr>
+              <tr>
+                <td><strong>Raw Bulk <code>FASTQ</code> Libraries</strong><br><span style="color:var(--muted)">Paired-end or single-end, any strandedness</span></td>
+                <td><code>nextflow run main.nf --mode complete --input samplesheet.csv --contrasts contrasts.csv --fasta genome.fa --gtf annot.gtf -profile docker</code></td>
+                <td>Nextflow + Container / Conda</td>
+              </tr>
+              <tr>
+                <td><strong>Coordinate-Sorted Bulk <code>BAM</code>s</strong><br><span style="color:var(--muted)">Zero redundant <code>samtools sort</code> re-sorting</span></td>
+                <td>Supply <code>genome_bam</code> column in <code>samplesheet.csv</code> and run <code>nextflow run main.nf --mode complete ...</code></td>
+                <td>Nextflow + Container / Conda</td>
+              </tr>
+              <tr>
+                <td><strong>Existing <code>rMATS</code> Output Folder</strong><br><span style="color:var(--muted)">Already aligned &amp; called elsewhere</span></td>
+                <td><code>splicemanifold bulk</code> &rarr; <code>splicelink</code> &rarr; <code>splicetrace</code> &rarr; <code>katana-report bulk</code></td>
+                <td>Python 3.10+ only (<code>pip install</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Full-Length <code>Smart-seq2/3</code> Matrices</strong><br><span style="color:var(--muted)"><code>STARsolo</code>, <code>MARVEL</code>, <code>scQuint</code>, or <code>kallisto</code></span></td>
+                <td><code>splicemanifold single-cell</code> &rarr; <code>scsplicelink</code> &rarr; <code>scsplicetrace</code> &rarr; <code>katana-report single-cell</code></td>
+                <td>Python 3.10+ only (<code>pip install</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. COPY-PASTE INPUT TEMPLATES -->
+    <section class="block" id="inputs">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Input Contracts</div>
+          <h2>Copy-Paste Input File Schemas</h2>
+          <p>Katana validates all sample and contrast sheets upfront before launching compute tasks. Note that effect directions always follow <code>treatment &minus; control</code>.</p>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Bulk samplesheet.csv (FASTQ or genome_bam)</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>sample,condition,fastq_1,fastq_2,strandedness,subject
+WT_Basal_rep1,WT_Basal,/data/WT_B1_R1.fq.gz,/data/WT_B1_R2.fq.gz,reverse,Mouse_01
+WT_Basal_rep2,WT_Basal,/data/WT_B2_R1.fq.gz,/data/WT_B2_R2.fq.gz,reverse,Mouse_02
+WT_Stim_rep1,WT_Stim,/data/WT_S1_R1.fq.gz,/data/WT_S1_R2.fq.gz,reverse,Mouse_01
+WT_Stim_rep2,WT_Stim,/data/WT_S2_R1.fq.gz,/data/WT_S2_R2.fq.gz,reverse,Mouse_02</code></pre>
+            </div>
+          </div>
+          <div>
+            <div class="code-wrap">
+              <div class="code-label"><span>Bulk contrasts.csv (Paired &amp; Unpaired Designs)</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>contrast,treatment,control,paired,design
+WT_Stim_vs_WT_Basal,WT_Stim,WT_Basal,True,~ subject + condition
+KO_Basal_vs_WT_Basal,KO_Basal,WT_Basal,False,~ condition
+
+# For Smart-seq2/3 cell metadata (sc_cells.tsv):
+# cell_id   donor_id   condition   cell_type   qc_pass</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. OPERATING BOUNDARIES & SAMPLE-SIZE GUIDE -->
+    <section class="block" id="boundaries">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Statistical Calibration</div>
+          <h2>Recommended Sample Sizes &amp; Built-In Guardrails</h2>
+          <p>Katana-PRISM enforces explicit statistical operating boundaries rather than reporting uncalibrated significance on small-donor cohorts:</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Module &amp; Task</th>
+                <th>Minimum Supported</th>
+                <th>Recommended</th>
+                <th>Automatic Statistical Guardrail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>SpliceManifold</code> (<code>PS-DAS</code>)</strong></td>
+                <td><code>&ge; 2</code> replicates / group</td>
+                <td><code>&ge; 3&ndash;4</code> replicates / group</td>
+                <td>Jeffreys posterior <code>SE(&Delta;&Psi;) &le; 0.16</code> + <code>&ge; 75%</code> replicate read support (<code>N_eff &ge; 10</code>) with asymmetric rescue at <code>|&Delta;&Psi;| &ge; 0.25</code></td>
+              </tr>
+              <tr>
+                <td><strong><code>SpliceTrace</code> (Bulk RBP Map)</strong></td>
+                <td><code>&ge; 2</code> replicates / group (<code>&ge; 20</code> host genes)</td>
+                <td><code>&ge; 3</code> replicates / group</td>
+                <td>13-channel FWL sequence-bias orthogonalization + host-gene-block Westfall&ndash;Young <code>maxT</code> permutation (<code>rademacher_hc</code> option for heteroskedastic stress)</td>
+              </tr>
+              <tr>
+                <td><strong><code>SpliceLink</code> (Bulk Network)</strong></td>
+                <td><code>N &ge; 8</code> libraries (exploratory)</td>
+                <td><strong><code>N &ge; 12</code></strong> bulk libraries</td>
+                <td>Masks per-sample observations with <code>support &lt; 10</code>, subtracts binomial sampling variance (<code>ExcessBioVar</code>), and excludes single-donor-dominated events (<code>&ge; 50%</code> variance)</td>
+              </tr>
+              <tr>
+                <td><strong><code>scSpliceTrace</code> (Single-Cell RBP)</strong></td>
+                <td><strong><code>D &ge; 6</code></strong> paired donors for <code>FWER &le; 0.05</code> (<code>2 / 2^6 = 0.03125</code>)</td>
+                <td><strong><code>D &ge; 8</code></strong> biological donors</td>
+                <td>Exact <code>2^D</code> paired donor sign-flip <code>maxT</code> permutation; cohorts with <code>D &lt; 5</code> automatically disable population donor-level FWER claims</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
-    Katana-PRISM v1.0.8 · Department of Medical Biochemistry and Biophysics, Karolinska Institutet · MIT License
+    <div class="container">
+      <strong>Katana-PRISM v1.0.8</strong> &middot; Dhruba Tara Maharjan &amp; Onur Dagliyan &middot; Department of Medical Biochemistry and Biophysics, Karolinska Institutet &middot;
+      <a href="https://github.com/Taratype0/Katana-PRISM">GitHub Repository</a> &middot; MIT License
+    </div>
   </footer>
+
+  <script>
+    (function () {
+      const buttons = Array.from(document.querySelectorAll(".tab-btn"));
+      const panels = Array.from(document.querySelectorAll(".tab-panel"));
+
+      function activateTab(tabId, scrollIntoView) {
+        const targetBtn = buttons.find((b) => b.dataset.tab === tabId);
+        const targetPanel = document.getElementById(tabId);
+        if (!targetBtn || !targetPanel) return false;
+        buttons.forEach((b) => {
+          const on = b === targetBtn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        panels.forEach((p) => p.classList.toggle("active", p === targetPanel));
+        if (scrollIntoView) {
+          document.getElementById("modules").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return true;
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.tab;
+          activateTab(id, false);
+          if (history.replaceState) {
+            history.replaceState(null, "", "#" + id);
+          }
+        });
+      });
+
+      function checkHash() {
+        const h = (window.location.hash || "").replace(/^#/, "");
+        if (h.startsWith("module-")) {
+          activateTab(h, true);
+        }
+      }
+      window.addEventListener("hashchange", checkHash);
+      checkHash();
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const pre = btn.closest(".code-wrap").querySelector("pre code");
+          if (!pre) return;
+          try {
+            await navigator.clipboard.writeText(pre.textContent);
+            const prev = btn.textContent;
+            btn.textContent = "Copied \u2713";
+            setTimeout(() => { btn.textContent = prev; }, 1600);
+          } catch (_) {
+            btn.textContent = "Select & Copy";
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

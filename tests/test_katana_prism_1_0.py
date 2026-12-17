@@ -1812,6 +1812,7 @@ def test_zero_confidential_brand_or_typo_leaks() -> None:
         "kanata_",
         r"(?<!co)splice" + r"net\b",
         r"\bscsplice" + r"net\b",
+        r"[\u4e00-\u9fff\u3000-\u303f\uff01-\uff60]",
         r"E:\\\\Project",
         "E:/" + "Project",
     ]

@@ -153,13 +153,13 @@ def run_import(config, output):
         df = tables['marvel_complete_results']
         ax.scatter(df.delta_psi, -np.log10(df.source_pvalue.clip(lower=1e-300)), s=12, c=np.where(df.passes_source_fdr_0_05, '#bb7886', '#8ba9bc'))
         ax.set(xlabel='PSI: target minus reference', ylabel='-log10(source P)', title=f"MARVEL | {config['cell_type']} | {config['target']} vs {config['reference']}")
-        caution = ('Original statistics retained. Red requires declared source BH FDR<=0.05. Cell-group tests are not donor-level confirmation. Mean cell PSI is descriptive, not count-pooled pseudobulk.', '保留原版统计值；红色要求已声明的原方法BH FDR≤0.05。细胞群检验不等于动物层面验证；细胞PSI均值仅作描述，不是计数合并的pseudobulk。')
+        caution = ('Original statistics retained. Red requires declared source BH FDR <= 0.05. Cell-group tests are not donor-level confirmation. Mean cell PSI is descriptive, not count-pooled pseudobulk.',)
     else:
         df = tables['structural_landscape']
         labels = df.condition.astype(str) + ' | ' + df.cell_type.astype(str) + ' | ' + df.structural_category.astype(str)
         ax.barh(labels, df.molecules, color='#8ba9bc')
         ax.set(xlabel='Observed molecules', title='Long-read isoform structure by condition and cell type')
-        caution = ('Processed long-read counts and annotations, not raw-read reconstruction. DIU uses Katana donor-level modeling, not the paper cell-level LRT. Gene FDR is not transcript-specific; NMD/coding annotations are predictions.', '输入为已处理的长读长计数和注释，不执行原始reads重建。DIU沿用Katana动物层面模型，不是论文细胞层面LRT。基因FDR不是独立转录本FDR；NMD和编码注释属于预测。')
+        caution = ('Processed long-read counts and annotations, not raw-read reconstruction. DIU uses Katana donor-level modeling, not the paper cell-level LRT. Gene FDR is not transcript-specific; NMD/coding annotations are predictions.',)
     fig.tight_layout()
     image = output / 'overview.png'
     fig.savefig(image, dpi=160, bbox_inches='tight')

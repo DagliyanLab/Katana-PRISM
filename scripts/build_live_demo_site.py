@@ -42,9 +42,14 @@ def build_site(out_dir: Path) -> None:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    docs_index = ROOT / "docs" / "index.html"
-    if docs_index.is_file():
-        shutil.copy2(docs_index, out_dir / "index.html")
+    docs_dir = ROOT / "docs"
+    if docs_dir.is_dir():
+        for src_p in docs_dir.rglob("*"):
+            if src_p.is_file():
+                rel_p = src_p.relative_to(docs_dir)
+                dst_p = out_dir / rel_p
+                dst_p.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_p, dst_p)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     work_root = Path(tempfile.mkdtemp(prefix="katana_prism_pages_work_"))

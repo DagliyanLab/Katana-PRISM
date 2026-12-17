@@ -20,7 +20,6 @@ export function RbpEvidenceGuide({workflows, artifacts, activeWorkflowId, parame
         const available = workflows.some(w => w.workflow_id === layer.workflow_id && w.enabled);
         return <article key={layer.id} className={active?.id === layer.id ? "active" : ""}>
           <h4>{layer.number}. {layer.title_en}</h4>
-          <p lang="zh">{layer.title_zh}</p>
           <p>{layer.question_en}</p><p>{layer.value_en}</p>
           <p className="rbp-evidence-boundary"><strong>Boundary: </strong>{layer.boundary_en}</p>
           <small>{count ? `${count} saved outputs; not gene/event counts.` : "No saved output loaded for this layer; not a negative finding."}</small>

@@ -39,7 +39,7 @@ def panel(run, manifest, interpretation_path=None):
         '#donor-validation-5000 thead{border-bottom:2px solid #174e7a} '
         '#donor-validation-5000 tbody tr:nth-child(even){background:#f4f7fa}</style>'
         '<section class="card" id="donor-validation-5000" style="margin:20px;padding:20px">'
-        '<h2>5,000-event donor validation / 供体稳定性验证</h2>'
+        '<h2>5,000-event donor validation</h2>'
         f'<p><strong>{data["stable_modules"]} / {data["total_modules"]} modules passed the unchanged stability rule.</strong> '
         '50 distinct delete-four-donor refits; 5 disjoint holdout folds covering all 19 donors. '
         'QC, variance selection, imputation and WGCNA were refitted on training donors only. This is deletion resampling, not a with-replacement bootstrap.</p>'

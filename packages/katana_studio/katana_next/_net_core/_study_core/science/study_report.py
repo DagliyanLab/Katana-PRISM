@@ -154,7 +154,7 @@ def build(run, destination, interpretation=None, summary=None):
     selection=result.get('feature_selection')
     if selection:
         cap=selection['requested_event_limit']
-        selection_html='<aside class="callout" id="event-selection-summary"><strong>Event selection / 建网事件范围</strong><p>User limit: '+('Unlimited' if cap is None else f'{cap:,}')+' · QC eligible: '+f'{selection["qc_eligible_events"]:,}'+' · Entered network: '+f'{selection["network_events"]:,}'+' · Excluded by limit: '+f'{selection["excluded_by_event_limit"]:,}'+'</p><p>Selection follows QC and observed PSI variance; it does not use differential-splicing significance. Events outside the limit remain in the QC audit.</p></aside>'
+        selection_html='<aside class="callout" id="event-selection-summary"><strong>Event selection</strong><p>User limit: '+('Unlimited' if cap is None else f'{cap:,}')+' · QC eligible: '+f'{selection["qc_eligible_events"]:,}'+' · Entered network: '+f'{selection["network_events"]:,}'+' · Excluded by limit: '+f'{selection["excluded_by_event_limit"]:,}'+'</p><p>Selection follows QC and observed PSI variance; it does not use differential-splicing significance. Events outside the limit remain in the QC audit.</p></aside>'
         rendered=rendered.replace('</header>','</header>'+selection_html,1)
     if (run/'validation37/manifest.json').exists():
         from report37 import panel
