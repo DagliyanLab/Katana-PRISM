@@ -1,6 +1,6 @@
 # Katana-PRISM (`v1.0.9`) — Manuscript Benchmark & Reproducibility Suite
 
-[← Back to Katana-PRISM Root](../../README.md) · [Interactive Documentation & Live Portal](https://taratype0.github.io/Katana-PRISM/)
+[← Back to Katana-PRISM Root](../../README.md) · [Interactive Documentation & Live Portal](https://taratype0.github.io/Katana-PRISM/) · [Zenodo Archival DOI (`10.5281/zenodo.25289495`)](https://doi.org/10.5281/zenodo.25289495)
 
 This directory contains the standalone verification script (`reproduce_nar_benchmarks.py`), cryptographic provenance manifest (`PROVENANCE_MANIFEST_v107.tsv`), and all **`52` pre-computed benchmark summary tables** (`tables/*.tsv`) accompanying the *Nucleic Acids Research* manuscript:
 

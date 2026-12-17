@@ -3,6 +3,7 @@
 **An integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq**
 
 [![CI](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml/badge.svg)](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25289495.svg)](https://doi.org/10.5281/zenodo.25289495)
 [![Documentation & Live Portal](https://img.shields.io/badge/Docs_%26_Live_Portal-GitHub_Pages-2251FF)](https://taratype0.github.io/Katana-PRISM/)
 [![Live Bulk Report](https://img.shields.io/badge/Live_Bulk_Report-REPORT.html-051C2C)](https://taratype0.github.io/Katana-PRISM/bulk/REPORT.html)
 [![Live Single-Cell Report](https://img.shields.io/badge/Live_Smart--seq3_Report-REPORT.html-0077C8)](https://taratype0.github.io/Katana-PRISM/singlecell/REPORT.html)
@@ -297,7 +298,7 @@ pytest tests/ -v
 
 If you use **Katana-PRISM** or any of its standalone sub-modules (`splicemanifold`, `splicetrace`, `splicelink`, `scsplicetrace`, `scsplicelink`, `katana-studio`), please cite:
 
-> Maharjan, D.T. and Dagliyan, O. (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden.
+> Maharjan, D.T. and Dagliyan, O. (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release `v1.0.9`: [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
 
 - **Dhruba Tara Maharjan** — Lead Developer & Co-Corresponding Author (`@Taratype0`, `dhruba.tara.maharjan@ki.se`)
 - **Onur Dagliyan** — Principal Investigator & Co-Corresponding Author (`onur.dagliyan@ki.se`)

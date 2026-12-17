@@ -3,8 +3,11 @@ title: "Katana-PRISM: an integrated framework for alternative splicing analysis 
 message: "If you use Katana-PRISM in your research, please cite it using the metadata below."
 type: software
 version: "1.0.9"
+doi: "10.5281/zenodo.25289495"
+date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/Taratype0/Katana-PRISM"
+url: "https://taratype0.github.io/Katana-PRISM/"
 authors:
   - family-names: Maharjan
     given-names: Dhruba Tara
