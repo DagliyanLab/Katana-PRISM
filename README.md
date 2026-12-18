@@ -275,7 +275,7 @@ Katana-PRISM enforces explicit sample-size guardrails rather than silently repor
 
 | Analytical Stage | Minimum Supported | Recommended | Built-In Statistical Guardrail |
 | :--- | :--- | :--- | :--- |
-| **`SpliceManifold` (`PS-DAS`)** | `≥ 2` replicates / group | `≥ 3–4` / group | Raw-count Jeffreys posterior `SE ≤ 0.16` + `≥ 75%` replicate support (`N_eff ≥ 10`), rescuing high-effect asymmetric switches (`|ΔΨ| ≥ 0.25`) |
+| **`SpliceManifold` (`PS-DAS`)** | `≥ 2` replicates / group | `≥ 3–4` / group | Raw-count Jeffreys posterior `SE_Jeff(Δp̂) ≤ 0.16` + `≥ 75%` replicate support (`N_eff ≥ 10`), rescuing asymmetric switches (`≥ 2.5×` median-`N_eff` ratio, `|Δp̂| ≥ 0.10`, `|ΔΨ| ≥ 0.10`) |
 | **`SpliceTrace` (Bulk RBP Map)** | `≥ 2` replicates / group (`≥ 20` matched host genes) | `≥ 3` / group or deep perturbation | FWL orthogonalization across nucleotide/length/depth covariates + host-gene-block Westfall–Young `maxT` permutation (`--calibration rademacher_hc` available for heteroskedastic stress) |
 | **`SpliceLink` (Bulk Network)** | `N ≥ 8` libraries (exploratory) | **`N ≥ 12`** bulk libraries | Subtracts binomial sampling variance (`ExcessBioVar`), masks `support < 10`, and removes single-donor-dominated events (`≥ 50%` variance from one unit) |
 | **`scSpliceTrace` (Single-Cell RBP)** | **`D ≥ 6`** paired donors for `FWER ≤ 0.05` (`2 / 2^6 = 0.03125`) | **`D ≥ 8`** biological donors | Exact `2^D` paired donor sign-flip `maxT` permutation; cohorts with `D < 5` donors automatically disable population-level donor FWER claims |
@@ -294,13 +294,23 @@ pytest tests/ -v
 
 ---
 
-## Author & Citation
+## Maintenance & Lifecycle Policy
+
+- **Issue Tracking & Regression CI:** Bug reports, dependency updates, and feature requests are managed through [GitHub Issues](https://github.com/Taratype0/Katana-PRISM/issues), with all pull requests gated by automated `pytest` suites and containerized `-profile test` / `-profile test_sc` smoke runs.
+- **Semantic Versioning & Archival Continuity:** Releases follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Breaking CLI or schema changes increment the major version, and release snapshots are archived on Zenodo and GitHub Container Registry (`GHCR`).
+- **License Isolation:** All native Katana-PRISM packages are distributed under the [MIT License](LICENSE), while bundled `DEXSeq` helper scripts remain isolated in [`vendor/dexseq/`](vendor/dexseq/README.md) under `GPL-3.0`.
+- **Deprecation Policy:** Deprecated CLI flags or output columns emit explicit warnings for at least one minor release cycle prior to removal. Should active maintenance ever conclude, advance notice, final pinned container digests, and recommended alternatives will be posted at the top of this README and in the Zenodo record.
+
+---
+
+## Authors & Citation
 
 If you use **Katana-PRISM** or any of its standalone sub-modules (`splicemanifold`, `splicetrace`, `splicelink`, `scsplicetrace`, `scsplicelink`, `katana-studio`), please cite:
 
-> **Dhruba Tara Maharjan (张星杰)** (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release `v1.0.9`: [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
+> **Dhruba Tara Maharjan (张星杰)** and **Onur Dagliyan** (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release `v1.0.9`: [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
 
-- **Dhruba Tara Maharjan (张星杰)** — Creator, Lead Architect & Maintainer (`@Taratype0`, `dhruba.tara.maharjan@ki.se`)
+- **Dhruba Tara Maharjan (张星杰)** — Software Creator, Lead Architect & Maintainer (`@Taratype0`, `dhruba.tara.maharjan@ki.se`, ORCID: [0009-0004-6131-609X](https://orcid.org/0009-0004-6131-609X))
+- **Onur Dagliyan** — Principal Investigator & Co-Corresponding Author (`onur.dagliyan@ki.se`)
 
 ## License
 

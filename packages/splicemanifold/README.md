@@ -90,7 +90,7 @@ splicemanifold single-cell \
 | `--fdr-cutoff` | `0.05` | Maximum `rMATS` BH-adjusted FDR for `PS-DAS` qualification |
 | `--dpsi-cutoff` | `0.10` | Minimum effect size `\|ΔΨ\|` (`0.10` = 10 percentage points) |
 | `--min-effective-reads` | `10` | Minimum length-normalized effective junction reads required in `≥ 75%` of replicates |
-| `--max-jeffreys-se` | `0.16` | Maximum pooled Jeffreys posterior `SE(ΔΨ)` ceiling |
+| `--max-jeffreys-se` | `0.16` | Maximum pooled Jeffreys raw junction-proportion posterior `SE_Jeff(Δp̂)` ceiling |
 | `--prior-kappa` | `10.0` | Label-free Empirical-Bayes binomial prior concentration (`κ`) |
 | `--manifold-top-n` | `2500` | Number of top excess-biological-variance events entering unsupervised PCA/UMAP |
 | `--supervised` | `off` | Restrict manifold embedding to qualified `PS-DAS` events (diagnostic only; default is unsupervised) |
