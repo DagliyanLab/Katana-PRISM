@@ -317,7 +317,22 @@ def build_sc_directional_motif_tensor(
             for idx_s, (ei, slot, sgn) in enumerate(sub_targets):
                 model_tensor[ei, slot, :] += sgn * b_scores[idx_s]
 
-    # Standardize each model column across events before averaging into archetype RBP features
+    # Standardize each model column across events before IC^1.5-weighted collapse into RBP features
+    ic_weights = np.array([
+        float(max(0.25, np.sum(np.maximum(
+            2.0 + np.sum(
+                (np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0)
+                 / np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0).sum(axis=1, keepdims=True))
+                * np.log2(
+                    np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0)
+                    / np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0).sum(axis=1, keepdims=True)
+                ),
+                axis=1,
+            ),
+            0.0,
+        )) ** 1.5))
+        for m in m_ids
+    ], dtype=float)
     rms_m = np.sqrt(np.mean(model_tensor * model_tensor, axis=0, keepdims=True))
     norm_model_tensor = np.divide(model_tensor, rms_m, out=np.zeros_like(model_tensor), where=rms_m > 1e-12)
 
@@ -325,7 +340,9 @@ def build_sc_directional_motif_tensor(
     for r_i, r_name in enumerate(rbps):
         cols = rbp_to_mcols[r_name]
         if cols:
-            rbp_tensor[:, :, r_i] = np.mean(norm_model_tensor[:, :, cols], axis=2)
+            w_ic = ic_weights[cols]
+            w_ic = w_ic / np.sum(w_ic)
+            rbp_tensor[:, :, r_i] = np.tensordot(norm_model_tensor[:, :, cols], w_ic, axes=([2], [0]))
 
     return rbp_tensor, event_ids, np.asarray(rbps, dtype=str), region_names
 

@@ -1,4 +1,4 @@
-# SpliceLink (`splicelink` `v1.0.9`)
+# SpliceLink (`splicelink` `v1.1.0`)
 
 [← Back to Katana-PRISM Root](../../README.md) · [Interactive Documentation & Live Demo](https://taratype0.github.io/Katana-PRISM/#module-splicelink)
 

@@ -591,7 +591,7 @@ def main() -> int:
         exc_sum = j_dense[exc_idx, :].sum(axis=0)
         inc_eff[e_i, :] = inc_sum / float(len(inc_idx))
         exc_eff[e_i, :] = exc_sum / float(len(exc_idx))
-        tot_sup[e_i, :] = inc_sum + exc_sum
+        tot_sup[e_i, :] = inc_eff[e_i, :] + exc_eff[e_i, :]
 
     denom_eff = inc_eff + exc_eff
     valid_mask = (tot_sup >= float(args.min_cell_support)) & (denom_eff > 0)
@@ -608,9 +608,9 @@ def main() -> int:
     psi_kept = psi_mat[keep_ev, :]
     sup_kept = np.where(valid_mask[keep_ev, :], tot_sup[keep_ev, :], 0.0)
 
-    # Compute contrast dpsi & BH-FDR when numerator & denominator are present
-    dpsi_arr = np.zeros(len(ev_kept), dtype=float)
-    pval_arr = np.ones(len(ev_kept), dtype=float)
+    # Compute contrast dpsi & BH-FDR strictly over finite tested events when numerator & denominator are present
+    dpsi_arr = np.full(len(ev_kept), np.nan, dtype=float)
+    pval_arr = np.full(len(ev_kept), np.nan, dtype=float)
     if args.numerator and args.denominator and "condition" in md.columns:
         m_num = md["condition"].astype(str).eq(str(args.numerator)).to_numpy()
         m_den = md["condition"].astype(str).eq(str(args.denominator)).to_numpy()
@@ -625,16 +625,18 @@ def main() -> int:
                     if np.std(np.concatenate([v1, v2])) > 0:
                         _, pval_arr[i] = mannwhitneyu(v1, v2, alternative="two-sided")
 
-    # Simple Benjamini-Hochberg FDR without requiring statsmodels
-    n_p = len(pval_arr)
-    if n_p > 0:
-        order = np.argsort(pval_arr)
-        ranked = pval_arr[order] * n_p / np.arange(1, n_p + 1)
+    # Simple Benjamini-Hochberg FDR strictly over testable events (excluding untestable NaN p-values)
+    fdr_arr = np.full(len(ev_kept), np.nan, dtype=float)
+    ok_p = np.isfinite(pval_arr)
+    if ok_p.any():
+        pv_sub = pval_arr[ok_p]
+        n_p = len(pv_sub)
+        order = np.argsort(pv_sub)
+        ranked = pv_sub[order] * n_p / np.arange(1, n_p + 1)
         q_ord = np.minimum(1.0, np.minimum.accumulate(ranked[::-1])[::-1])
-        fdr_arr = np.empty_like(q_ord)
-        fdr_arr[order] = q_ord
-    else:
-        fdr_arr = np.ones(0, dtype=float)
+        f_sub = np.empty_like(q_ord)
+        f_sub[order] = q_ord
+        fdr_arr[ok_p] = f_sub
 
     ev_kept["dpsi"] = np.round(dpsi_arr, 5)
     ev_kept["pvalue"] = pval_arr

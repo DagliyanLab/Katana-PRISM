@@ -451,10 +451,10 @@ def compute_beyond_jutils_landscape(
         d_aligned = depth_matrix.copy()
         d_aligned.index = d_aligned.index.astype(str)
         d_aligned.columns = d_aligned.columns.astype(str)
-        N_raw_all = np.nan_to_num(
-            d_aligned.reindex(index=P_raw.index, columns=s_ids).apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float),
-            nan=0.0,
-        )
+        N_raw_parsed = d_aligned.reindex(index=P_raw.index, columns=s_ids).apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+        if np.isinf(N_raw_parsed).any():
+            raise ValueError("depth_matrix contains non-finite (+/-inf) read-support values.")
+        N_raw_all = np.where(np.isfinite(N_raw_parsed), N_raw_parsed, 0.0)
         P_raw_np = P_raw.to_numpy(dtype=float)
         usable_raw = np.isfinite(P_raw_np) & np.isfinite(N_raw_all) & (N_raw_all > 0.0)
     else:
@@ -618,6 +618,8 @@ def compute_beyond_jutils_landscape(
 
     # Precision-Kernel Pairwise Distance Matrix D_PSI on global manifold events
     D_prec = np.zeros((n_s, n_s), dtype=float)
+    D_has_shared = np.zeros((n_s, n_s), dtype=bool)
+    D_fallback = np.zeros((n_s, n_s), dtype=float)
     W_eff = np.where(mask_man, N_man, 0.0)  # (E_man, S)
     for i in range(n_s):
         wi = W_eff[:, i : i + 1]
@@ -625,11 +627,21 @@ def compute_beyond_jutils_landscape(
         joint_w = (wi * wj) / np.maximum(1.0, wi + wj + prior_kappa)
         diff2 = (P_man[:, i : i + 1] - P_man[:, i:]) ** 2
         denom = joint_w.sum(axis=0)
+        shared_ok = denom > 1e-6
         d_row = np.sqrt(np.divide((joint_w * diff2).sum(axis=0), np.maximum(1e-8, denom)))
-        fallback = np.sqrt(np.mean((P_man[:, i : i + 1] - P_man[:, i:]) ** 2, axis=0))
-        d_final = np.where(denom > 1e-6, d_row, fallback)
-        D_prec[i, i:] = d_final
-        D_prec[i:, i] = d_final
+        fallback = np.sqrt(np.mean(diff2, axis=0))
+        D_prec[i, i:] = np.where(shared_ok, d_row, np.nan)
+        D_prec[i:, i] = D_prec[i, i:]
+        D_has_shared[i, i:] = shared_ok
+        D_has_shared[i:, i] = shared_ok
+        D_fallback[i, i:] = fallback
+        D_fallback[i:, i] = fallback
+    np.fill_diagonal(D_prec, 0.0)
+    np.fill_diagonal(D_has_shared, True)
+    if not np.all(D_has_shared):
+        off_obs = D_prec[D_has_shared & (~np.eye(n_s, dtype=bool)) & np.isfinite(D_prec)]
+        disjoint_floor = float(np.quantile(off_obs, 0.95)) if len(off_obs) > 0 else 1.0
+        D_prec = np.where(D_has_shared, D_prec, np.maximum(disjoint_floor, D_fallback))
     np.fill_diagonal(D_prec, 0.0)
 
     conditions = [str(meta_by_id[sid].get("condition", "Unknown")) for sid in s_ids]
@@ -803,6 +815,14 @@ def compute_dual_expression_vs_psi_umap(
         .apply(pd.to_numeric, errors="coerce")
         .dropna(axis=1, how="all")
     )
+    expr_num.index = expr_num.index.astype(str)
+    n_overlap = int(expr_num.index.isin(s_ids).sum())
+    min_req_overlap = min(n_s, max(3, int(math.ceil(0.5 * n_s))))
+    if n_overlap < min_req_overlap:
+        raise ValueError(
+            f"Expression matrix shares only {n_overlap}/{n_s} cell/sample IDs with PSI landscape "
+            "(verify orientation and matching sample/cell identifiers)."
+        )
     X_e = expr_num.reindex(s_ids).fillna(0.0).to_numpy(dtype=float)
     X_e = X_e - X_e.mean(axis=0, keepdims=True)
 

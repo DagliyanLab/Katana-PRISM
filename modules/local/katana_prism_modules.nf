@@ -1,4 +1,4 @@
-// Native nf-core DSL2 processes invoking Katana-PRISM's independent 1.0.9 analytical packages:
+// Native nf-core DSL2 processes invoking Katana-PRISM's independent 1.1.0 analytical packages:
 // Bulk RNA-seq:
 //   - SPLICEMANIFOLD : PS-DAS qualification + Empirical-Bayes PSI Clustermap / PERMANOVA PCA / Event-PSI UMAP (`splicemanifold`)
 //   - SPLICELINK      : Excess-BioVar debiased signed TOM co-splicing network & hub modules (`splicelink`)
@@ -710,6 +710,7 @@ process SC_MARVEL_QUANT {
     path fromgtf_dir
     path marvel_tarball
     val  group_col
+    val  donor_col
     val  numerator
     val  denominator
     val  min_cells
@@ -726,6 +727,7 @@ process SC_MARVEL_QUANT {
 
     script:
     def tar_arg = marvel_tarball.name != 'NO_MARVEL_TARBALL' ? "--marvel-tarball \"${marvel_tarball}\"" : ''
+    def donor_arg = donor_col ? "--donor-col \"${donor_col}\"" : ''
     def num_arg = numerator ? "--numerator \"${numerator}\"" : ''
     def den_arg = denominator ? "--denominator \"${denominator}\"" : ''
     """
@@ -734,6 +736,7 @@ process SC_MARVEL_QUANT {
         --fromgtf-dir "${fromgtf_dir}" \
         ${tar_arg} \
         --group-col "${group_col}" \
+        ${donor_arg} \
         ${num_arg} \
         ${den_arg} \
         --min-cells ${min_cells} \
@@ -741,10 +744,11 @@ process SC_MARVEL_QUANT {
         --threads ${task.cpus} \
         --outdir sc_matrices
 
+    MARVEL_VER=\$(Rscript -e 'lp <- file.path("sc_matrices", ".r_marvel_lib"); if (dir.exists(lp)) .libPaths(c(lp, .libPaths())); cat(if (requireNamespace("MARVEL", quietly=TRUE)) as.character(packageVersion("MARVEL")) else "sourced_tarball")' 2>/dev/null || echo "unknown")
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         r-base: \$(R --version | head -n1 | sed 's/R version \\([^ ]*\\).*/\\1/')
-        MARVEL: "2.0.5"
+        MARVEL: "\${MARVEL_VER}"
     END_VERSIONS
     """
 }

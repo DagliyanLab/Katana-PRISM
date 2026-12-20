@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import tarfile
+import warnings
 import numpy as np
 import pandas as pd
 
@@ -674,8 +675,16 @@ def _standardize_rmats_df(
     )
 
     d["fdr"] = _parse_scalar_col_range(d["FDR"], col_name="FDR", lo=0.0, hi=1.0, kind=kind)
-    pv_ser = d["PValue"] if "PValue" in d.columns else d["FDR"]
+    missing_pv = "PValue" not in d.columns
+    if missing_pv:
+        warnings.warn(
+            f"rMATS {kind} table is missing 'PValue'; falling back to 'FDR' with missing_raw_pvalue=True.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    pv_ser = d["PValue"] if not missing_pv else d["FDR"]
     d["PValue"] = _parse_scalar_col_range(pv_ser, col_name="PValue", lo=0.0, hi=1.0, kind=kind)
+    d["missing_raw_pvalue"] = bool(missing_pv)
     raw_dpsi = _parse_scalar_col_range(d["IncLevelDifference"], col_name="IncLevelDifference", lo=-1.0, hi=1.0, kind=kind)
     d["dpsi"] = -raw_dpsi if reverse_direction else raw_dpsi
     d["reverse_direction"] = bool(reverse_direction)
@@ -975,6 +984,17 @@ def load_rmats_measurable_events(
                     frames.append(_standardize_rmats_df(grp.copy(), str(kind), valid_contigs, eff_comp_id, reverse_direction=eff_rev))
         else:
             _validate_precomputed_domains(raw_p, str(src))
+            raw_p = raw_p.copy()
+            if eff_rev:
+                if "dpsi" in raw_p.columns:
+                    old_dp = pd.to_numeric(raw_p["dpsi"], errors="coerce")
+                    if "baseline_PSI" in raw_p.columns:
+                        old_bp = pd.to_numeric(raw_p["baseline_PSI"], errors="coerce")
+                        raw_p["baseline_PSI"] = np.clip(old_bp + old_dp, 0.0, 1.0)
+                    raw_p["dpsi"] = -old_dp
+                if "delta_psi" in raw_p.columns:
+                    raw_p["delta_psi"] = -pd.to_numeric(raw_p["delta_psi"], errors="coerce")
+                raw_p["reverse_direction"] = True
             return raw_p
     else:
         raw_t = _filter_precomputed_contrast(
@@ -996,6 +1016,16 @@ def load_rmats_measurable_events(
             }
             for nc in _num_pre_cols & set(raw_t.columns):
                 raw_t[nc] = pd.to_numeric(raw_t[nc], errors="coerce")
+            if eff_rev:
+                raw_t = raw_t.copy()
+                if "dpsi" in raw_t.columns:
+                    old_dp = raw_t["dpsi"].astype(float)
+                    if "baseline_PSI" in raw_t.columns:
+                        raw_t["baseline_PSI"] = np.clip(raw_t["baseline_PSI"].astype(float) + old_dp, 0.0, 1.0)
+                    raw_t["dpsi"] = -old_dp
+                if "delta_psi" in raw_t.columns:
+                    raw_t["delta_psi"] = -raw_t["delta_psi"].astype(float)
+                raw_t["reverse_direction"] = True
             return raw_t
 
     frames = [f for f in frames if not f.empty]

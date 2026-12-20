@@ -530,31 +530,24 @@ def compute_sc_splicing_contrast(
                 for d in paired_donors
             ], axis=0)
             n_paired_ev = p_cov.sum(axis=0).astype(int)
-        rng = np.random.default_rng(int(seed))
-        K = int(max(4, n_cell_blocks_if_few_donors))
-        num_idx = rng.permutation(np.flatnonzero(is_num))
-        den_idx = rng.permutation(np.flatnonzero(is_den))
-        num_splits = np.array_split(num_idx, K)
-        den_splits = np.array_split(den_idx, K)
-        b_deltas = []
-        for k in range(K):
-            m1 = np.zeros(len(md), dtype=bool)
-            m0 = np.zeros(len(md), dtype=bool)
-            m1[num_splits[k]] = True
-            m0[den_splits[k]] = True
-            p1, _, _, s1 = _pooled_stats(m1)
-            p0, _, _, s0 = _pooled_stats(m0)
-            ok_b = (s1 >= 1.0) & (s0 >= 1.0) & np.isfinite(p1) & np.isfinite(p0)
-            b_deltas.append(np.where(ok_b, p1 - p0, np.nan))
-        b_mat = np.stack(b_deltas, axis=0)
-        n_b = np.isfinite(b_mat).sum(axis=0)
-        bm = np.divide(np.nansum(b_mat, axis=0), np.maximum(n_b, 1), out=np.full(u.shape[1], np.nan), where=n_b >= 2)
-        var_between = np.divide(
-            np.nansum((b_mat - bm[None, :]) ** 2, axis=0),
-            np.maximum(n_b - 1, 1) * np.maximum(n_b, 1),
-            out=np.zeros(u.shape[1], dtype=float),
-            where=n_b >= 2,
-        )
+        def _empirical_cell_var(mask: np.ndarray, psi_hat: np.ndarray) -> np.ndarray:
+            f_sub = finite[mask]
+            t_sub = np.where(f_sub, t[mask], 0.0)
+            u_sub = np.where(f_sub, u[mask], 0.0)
+            w_sub = np.divide(t_sub, 1.0 + 0.02 * t_sub, out=np.zeros_like(t_sub), where=(t_sub > 0) & f_sub)
+            w_tot = w_sub.sum(axis=0)
+            n_obs = ((w_sub > 0) & f_sub).sum(axis=0).astype(float)
+            diff = np.where((w_sub > 0) & f_sub, u_sub - psi_hat[None, :], 0.0)
+            num_v = np.sum((w_sub * diff) ** 2, axis=0)
+            valid_v = (n_obs >= 2.0) & (w_tot > 0.0) & np.isfinite(psi_hat)
+            return np.divide(
+                n_obs * num_v,
+                np.maximum(n_obs - 1.0, 1.0) * np.maximum(w_tot * w_tot, 1e-18),
+                out=np.zeros(u.shape[1], dtype=float),
+                where=valid_v,
+            )
+
+        var_between = _empirical_cell_var(is_num, psi_num) + _empirical_cell_var(is_den, psi_den)
 
     if inference_unit in ("paired_donor_population", "paired_donor_small_n") and paired_nc_tot is not None:
         # Strictly sign-flip-invariant pooled paired-donor cell and read-support floors
@@ -738,6 +731,7 @@ def discover_sc_rbp_programs(
     region_names: list[str],
     covariates_df: pd.DataFrame,
     *,
+    tensor_event_ids: np.ndarray | list[str] | tuple[str, ...] | pd.Series | None = None,
     donor_delta_df: pd.DataFrame | None = None,
     mature_consequences_df: pd.DataFrame | None = None,
     rbp_expr_z: pd.Series | None = None,
@@ -788,7 +782,30 @@ def discover_sc_rbp_programs(
 
     n_reg = len(region_names)
     n_rbp = len(rbps)
-    F_sub = rbp_tensor[elig]  # n_elig x n_reg x n_rbp
+    elig_event_ids = ev_sub["event_id"].astype(str).tolist()
+    if tensor_event_ids is not None:
+        t_ids = [str(x) for x in tensor_event_ids]
+        if len(t_ids) != rbp_tensor.shape[0]:
+            raise ValueError(f"tensor_event_ids length ({len(t_ids)}) does not match rbp_tensor rows ({rbp_tensor.shape[0]}).")
+        id_to_row = {eid: i for i, eid in enumerate(t_ids)}
+        missing_t = [eid for eid in elig_event_ids if eid not in id_to_row]
+        if missing_t:
+            raise ValueError(f"rbp_tensor is missing {len(missing_t)} eligible event_id(s), e.g. {missing_t[:5]}.")
+        F_sub = rbp_tensor[np.array([id_to_row[eid] for eid in elig_event_ids], dtype=int)]
+    elif (
+        "event_id" in covariates_df.columns
+        and len(covariates_df) == rbp_tensor.shape[0]
+        and not covariates_df["event_id"].astype(str).duplicated().any()
+        and set(elig_event_ids).issubset(set(covariates_df["event_id"].astype(str)))
+    ):
+        cov_id_to_row = {str(eid): i for i, eid in enumerate(covariates_df["event_id"].astype(str))}
+        F_sub = rbp_tensor[np.array([cov_id_to_row[eid] for eid in elig_event_ids], dtype=int)]
+    else:
+        if rbp_tensor.shape[0] != len(contrast_df):
+            raise ValueError(
+                f"rbp_tensor rows ({rbp_tensor.shape[0]}) != contrast_df rows ({len(contrast_df)}); pass tensor_event_ids explicitly."
+            )
+        F_sub = rbp_tensor[elig]  # n_elig x n_reg x n_rbp
     F_flat = F_sub.reshape(n_elig, n_reg * n_rbp)
     F_res = _weighted_fwl_residuals(F_flat, X_nuis, ev_weights)
     # Standardize residualized motif features with gene-equal weights

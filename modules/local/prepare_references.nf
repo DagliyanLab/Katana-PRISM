@@ -19,7 +19,7 @@ process PREPARE_REFERENCES {
     """
     $fasta_cmd > genome.fasta
     $gtf_cmd > raw_annotation.gtf
-    awk 'NR==FNR{if(/^>/){c=substr(\$1,2); if(c!="MT" && c!="chrM") keep[c]=1}; next} /^#/ || (\$1 in keep)' genome.fasta raw_annotation.gtf > annotation.gtf
+    awk 'NR==FNR{if(/^>/){c=substr(\$1,2); keep[c]=1}; next} /^#/ || (\$1 in keep)' genome.fasta raw_annotation.gtf > annotation.gtf
     rm -f raw_annotation.gtf
     gffread annotation.gtf -g genome.fasta -w transcripts.fasta
     test -s genome.fasta

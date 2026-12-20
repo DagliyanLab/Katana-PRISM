@@ -174,9 +174,9 @@ def main() -> int:
 
     ev_k = ev.loc[keep].reset_index(drop=True)
     kept_ids = ev_k["event_id"].astype(str).tolist()
-    p_k = p_sub.loc[:, kept_ids]
+    arr_k = arr_masked[:, keep]
+    p_k = pd.DataFrame(arr_k, index=cids, columns=kept_ids)
     s_k = s_sub.loc[:, kept_ids] if s_sub is not None else None
-    arr_k = p_k.to_numpy(dtype=float)
 
     dpsi = np.full(len(ev_k), np.nan, dtype=float)
     pvals = np.full(len(ev_k), np.nan, dtype=float)

@@ -29,6 +29,7 @@ parse_cli <- function(args) {
         numerator = NULL,
         denominator = NULL,
         group_col = "condition",
+        donor_col = NULL,
         threads = 4
     )
     i <- 1
@@ -45,6 +46,7 @@ parse_cli <- function(args) {
         else if (k == "--numerator") { res$numerator <- v; i <- i + 2 }
         else if (k == "--denominator") { res$denominator <- v; i <- i + 2 }
         else if (k == "--group-col") { res$group_col <- v; i <- i + 2 }
+        else if (k == "--donor-col") { res$donor_col <- v; i <- i + 2 }
         else if (k == "--threads") { res$threads <- as.integer(v); i <- i + 2 }
         else { i <- i + 1 }
     }
@@ -419,14 +421,40 @@ main <- function() {
     } else {
         md_out$cell_id <- as.character(md_out$cell_id)
     }
-    if (!("donor_id" %in% names(md_out))) {
-        dc <- intersect(c("mouse_id", "donor", "biological_sample_id", "subject", "patient", "individual", "animal_id"), names(md_out))
-        md_out$donor_id <- if (length(dc) > 0) as.character(md_out[[dc[1]]]) else "Donor1"
+    # Resolve biological donor column case-insensitively without fabricating 'Donor1'
+    col_names_low <- tolower(names(md_out))
+    if (!is.null(opt$donor_col) && nzchar(trimws(opt$donor_col))) {
+        req_dc <- trimws(opt$donor_col)
+        hit_dc <- which(col_names_low == tolower(req_dc))
+        if (length(hit_dc) == 0) {
+            stop(sprintf("Requested --donor-col '%s' not found in MARVEL cell metadata (available: %s)", req_dc, paste(names(md_out), collapse = ", ")))
+        }
+        md_out$donor_id <- as.character(md_out[[hit_dc[1]]])
     } else {
-        md_out$donor_id <- as.character(md_out$donor_id)
+        donor_aliases <- c(
+            "donor_id", "mouse_id", "donor", "biological_sample_id",
+            "subject_id", "subject", "patient_id", "patient",
+            "individual_id", "individual", "animal_id", "mouse", "sample_donor"
+        )
+        matched_dc <- NA_integer_
+        for (alias in donor_aliases) {
+            hit <- which(col_names_low == alias)
+            if (length(hit) > 0) { matched_dc <- hit[1]; break }
+        }
+        if (!is.na(matched_dc)) {
+            md_out$donor_id <- as.character(md_out[[matched_dc]])
+        } else {
+            warning("[MARVEL] No biological donor column detected in cell metadata; leaving donor_id empty instead of fabricating 'Donor1'.")
+            md_out$donor_id <- rep("", nrow(md_out))
+        }
     }
-    if (!("condition" %in% names(md_out)) && opt$group_col %in% names(md_out)) {
-        md_out$condition <- as.character(md_out[[opt$group_col]])
+    if (!is.null(opt$group_col) && nzchar(trimws(opt$group_col))) {
+        gc_hit <- which(tolower(names(md_out)) == tolower(trimws(opt$group_col)))
+        if (length(gc_hit) > 0) {
+            md_out$condition <- as.character(md_out[[gc_hit[1]]])
+        } else if (!("condition" %in% names(md_out))) {
+            stop(sprintf("Requested --group-col '%s' not found in MARVEL cell metadata.", opt$group_col))
+        }
     }
     if (!("qc_pass" %in% names(md_out))) md_out$qc_pass <- TRUE
 

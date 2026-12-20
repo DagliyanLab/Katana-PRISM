@@ -206,6 +206,7 @@ class HostTranscriptModel:
     is_canonical: bool
     is_incomplete: bool
     selenocysteine_blocks: list[tuple[int, int]] = field(default_factory=list)
+    start_codon_blocks: list[tuple[int, int]] = field(default_factory=list)
 
 
 def load_gtf_coding_transcripts(
@@ -309,6 +310,7 @@ def load_gtf_coding_transcripts(
             is_canonical=is_can,
             is_incomplete=is_inc,
             selenocysteine_blocks=sec_blocks,
+            start_codon_blocks=sc_blocks,
         )
         by_gene.setdefault(gid, []).append(model)
         by_gene.setdefault(gname.lower(), []).append(model)
@@ -523,23 +525,85 @@ def _genomic_pos_to_tx_offset(exons_asc: list[tuple[int, int]], strand: str, gpo
     return None
 
 
+def _start_codon_preserved_genomically(
+    exons_asc: list[tuple[int, int]],
+    strand: str,
+    start_blocks: list[tuple[int, int]],
+) -> bool:
+    """Verify all 3 nucleotides of an annotated GTF start codon remain intact and contiguous in the spliced isoform."""
+    if not start_blocks:
+        return True
+    ordered = sorted(start_blocks) if strand == "+" else sorted(start_blocks, reverse=True)
+    offs: list[int] = []
+    total_bases = 0
+    for s0, s1 in ordered:
+        if s1 <= s0:
+            continue
+        g_iter = range(s0, s1) if strand == "+" else range(s1 - 1, s0 - 1, -1)
+        for gpos in g_iter:
+            total_bases += 1
+            off = _genomic_pos_to_tx_offset(exons_asc, strand, gpos)
+            if off is None:
+                return False
+            offs.append(off)
+    if total_bases != 3 or len(offs) != 3:
+        return True
+    return offs[1] == offs[0] + 1 and offs[2] == offs[0] + 2
+
+
 def _selenocysteine_tx_starts(
     exons_asc: list[tuple[int, int]],
     strand: str,
     sec_blocks: list[tuple[int, int]],
 ) -> set[int]:
-    """Project intact 3-nt GTF `Selenocysteine` codon spans onto 0-based spliced transcript offsets."""
+    """Project 3-nt GTF `Selenocysteine` codon spans (both intact and junction-split) onto 0-based transcript offsets."""
     starts: set[int] = set()
-    for s0, s1 in sec_blocks:
-        if s1 - s0 != 3:
+    if not sec_blocks:
+        return starts
+    ordered_sec = sorted(sec_blocks) if strand == "+" else sorted(sec_blocks, reverse=True)
+    mapped_offs: list[int] = []
+    for s0, s1 in ordered_sec:
+        if s1 <= s0:
             continue
-        b5 = s0 if strand == "+" else (s1 - 1)
-        b3 = (s1 - 1) if strand == "+" else s0
-        off5 = _genomic_pos_to_tx_offset(exons_asc, strand, b5)
-        off3 = _genomic_pos_to_tx_offset(exons_asc, strand, b3)
-        if off5 is not None and off3 == off5 + 2:
-            starts.add(off5)
+        g_iter = range(s0, s1) if strand == "+" else range(s1 - 1, s0 - 1, -1)
+        for gpos in g_iter:
+            off = _genomic_pos_to_tx_offset(exons_asc, strand, gpos)
+            if off is not None:
+                mapped_offs.append(off)
+    if not mapped_offs:
+        return starts
+    uniq_offs = sorted(set(mapped_offs))
+    run_start = 0
+    for idx in range(1, len(uniq_offs) + 1):
+        if idx == len(uniq_offs) or uniq_offs[idx] != uniq_offs[idx - 1] + 1:
+            run = uniq_offs[run_start:idx]
+            if len(run) >= 3 and (len(run) % 3 == 0):
+                for k in range(0, len(run), 3):
+                    starts.add(run[k])
+            run_start = idx
     return starts
+
+
+def _reconcile_3utr_ejc_nmd_pair(
+    t_inc: dict,
+    t_exc: dict,
+    can_end_inc: int | None,
+    can_end_exc: int | None,
+) -> None:
+    """Enforce GTF-host-independent NMD symmetry for 3'-UTR splicing events that toggle a >=50-nt 3'-UTR EJC."""
+    if (
+        can_end_inc is not None
+        and can_end_exc is not None
+        and t_inc.get("stop_tx_nt") == can_end_inc
+        and t_exc.get("stop_tx_nt") == can_end_exc
+    ):
+        d_inc = int(t_inc["last_ejc_tx_nt"] - t_inc["stop_tx_nt"]) if t_inc.get("last_ejc_tx_nt") is not None else 0
+        d_exc = int(t_exc["last_ejc_tx_nt"] - t_exc["stop_tx_nt"]) if t_exc.get("last_ejc_tx_nt") is not None else 0
+        if (d_inc >= 50) != (d_exc >= 50):
+            t_inc["nmd_sensitive"] = bool(d_inc >= 50)
+            t_exc["nmd_sensitive"] = bool(d_exc >= 50)
+            t_inc["ptc_to_last_ejc_nt"] = max(0, d_inc)
+            t_exc["ptc_to_last_ejc_nt"] = max(0, d_exc)
 
 
 def _terminal_extension_supported_by_exon(
@@ -576,14 +640,23 @@ def _translate_and_evaluate_nmd(
     canonical_stop_tx_end: int | None = None,
     host_baseline_ptc_dist: int = 0,
     sec_codon_tx_starts: set[int] | None = None,
+    expected_start_codon: str | None = None,
+    start_codon_intact: bool = True,
 ) -> dict:
     total_len = len(dna_5to3)
     sec_starts = sec_codon_tx_starts or set()
     ejc_positions = list(np.cumsum(exon_lengths_5to3)[:-1]) if len(exon_lengths_5to3) >= 2 else []
     last_ejc = int(ejc_positions[-1]) if ejc_positions else None
 
-    if start_tx_pos is not None:
+    if start_tx_pos is not None and start_codon_intact:
         eff_start = start_tx_pos + int(phase_offset)
+        if (
+            expected_start_codon is not None
+            and 0 <= eff_start
+            and eff_start + 3 <= total_len
+            and dna_5to3[eff_start : eff_start + 3].upper() != expected_start_codon.upper()
+        ):
+            eff_start = None
     else:
         eff_start = None
 
@@ -1129,8 +1202,18 @@ def trace_protein_and_nmd_consequences(
                 c_start_gpos, c_phase_off = _resolve_reading_frame_start_gpos(cand_m)
                 c_st_inc = _genomic_pos_to_tx_offset(c_inc_ex, strand, c_start_gpos)
                 c_st_exc = _genomic_pos_to_tx_offset(c_exc_ex, strand, c_start_gpos)
+                c_st_intact_inc = _start_codon_preserved_genomically(c_inc_ex, strand, cand_m.start_codon_blocks)
+                c_st_intact_exc = _start_codon_preserved_genomically(c_exc_ex, strand, cand_m.start_codon_blocks)
 
                 host_ord = cand_m.exons if strand == "+" else cand_m.exons[::-1]
+                host_dna = reader.fetch_blocks(stream, cand_m.chrom, strand, host_ord)
+                host_st_off = _genomic_pos_to_tx_offset(cand_m.exons, strand, c_start_gpos)
+                c_exp_start: str | None = None
+                if host_st_off is not None and c_phase_off == 0 and (host_st_off + 3) <= len(host_dna):
+                    h_triplet = host_dna[host_st_off : host_st_off + 3].upper()
+                    if cand_m.start_codon_5p is not None or h_triplet == "ATG":
+                        c_exp_start = h_triplet
+
                 host_ejcs = list(np.cumsum([b - a for a, b in host_ord])[:-1]) if len(host_ord) >= 2 else []
                 host_last_ejc = int(host_ejcs[-1]) if host_ejcs else 0
                 if cand_m.stop_codon_3p is not None:
@@ -1143,14 +1226,21 @@ def trace_protein_and_nmd_consequences(
                 else:
                     host_base_ptc, can_end_inc, can_end_exc = 0, None, None
 
+                use_sec_in_loop = bool(cand_m.selenocysteine_blocks and selenocysteine_mode == "recode")
+                c_sec_inc = _selenocysteine_tx_starts(c_inc_ex, strand, cand_m.selenocysteine_blocks) if use_sec_in_loop else None
+                c_sec_exc = _selenocysteine_tx_starts(c_exc_ex, strand, cand_m.selenocysteine_blocks) if use_sec_in_loop else None
+
                 ct_inc = _translate_and_evaluate_nmd(
                     c_dna_inc, [b - a for a, b in c_ord_inc], c_st_inc,
                     phase_offset=c_phase_off, canonical_stop_tx_end=can_end_inc, host_baseline_ptc_dist=host_base_ptc,
+                    sec_codon_tx_starts=c_sec_inc, expected_start_codon=c_exp_start, start_codon_intact=c_st_intact_inc,
                 )
                 ct_exc = _translate_and_evaluate_nmd(
                     c_dna_exc, [b - a for a, b in c_ord_exc], c_st_exc,
                     phase_offset=c_phase_off, canonical_stop_tx_end=can_end_exc, host_baseline_ptc_dist=host_base_ptc,
+                    sec_codon_tx_starts=c_sec_exc, expected_start_codon=c_exp_start, start_codon_intact=c_st_intact_exc,
                 )
+                _reconcile_3utr_ejc_nmd_pair(ct_inc, ct_exc, can_end_inc, can_end_exc)
 
                 # If an alternative C-terminal reading frame ran off a clipped 3'-UTR end while sibling isoforms extend further 3', heal terminal exon
                 if (ct_inc["stop_tx_nt"] is None or ct_exc["stop_tx_nt"] is None):
@@ -1172,8 +1262,21 @@ def trace_protein_and_nmd_consequences(
                         d_e = reader.fetch_blocks(stream, cand_m.chrom, strand, o_e)
                         s_i = _genomic_pos_to_tx_offset(ext_inc, strand, c_start_gpos)
                         s_e = _genomic_pos_to_tx_offset(ext_exc, strand, c_start_gpos)
-                        t_i2 = _translate_and_evaluate_nmd(d_i, [b - a for a, b in o_i], s_i, phase_offset=c_phase_off, canonical_stop_tx_end=can_end_inc, host_baseline_ptc_dist=host_base_ptc)
-                        t_e2 = _translate_and_evaluate_nmd(d_e, [b - a for a, b in o_e], s_e, phase_offset=c_phase_off, canonical_stop_tx_end=can_end_exc, host_baseline_ptc_dist=host_base_ptc)
+                        si_ok = _start_codon_preserved_genomically(ext_inc, strand, cand_m.start_codon_blocks)
+                        se_ok = _start_codon_preserved_genomically(ext_exc, strand, cand_m.start_codon_blocks)
+                        sec_i2 = _selenocysteine_tx_starts(ext_inc, strand, cand_m.selenocysteine_blocks) if use_sec_in_loop else None
+                        sec_e2 = _selenocysteine_tx_starts(ext_exc, strand, cand_m.selenocysteine_blocks) if use_sec_in_loop else None
+                        t_i2 = _translate_and_evaluate_nmd(
+                            d_i, [b - a for a, b in o_i], s_i,
+                            phase_offset=c_phase_off, canonical_stop_tx_end=can_end_inc, host_baseline_ptc_dist=host_base_ptc,
+                            sec_codon_tx_starts=sec_i2, expected_start_codon=c_exp_start, start_codon_intact=si_ok,
+                        )
+                        t_e2 = _translate_and_evaluate_nmd(
+                            d_e, [b - a for a, b in o_e], s_e,
+                            phase_offset=c_phase_off, canonical_stop_tx_end=can_end_exc, host_baseline_ptc_dist=host_base_ptc,
+                            sec_codon_tx_starts=sec_e2, expected_start_codon=c_exp_start, start_codon_intact=se_ok,
+                        )
+                        _reconcile_3utr_ejc_nmd_pair(t_i2, t_e2, can_end_inc, can_end_exc)
                         if (
                             _terminal_extension_supported_by_exon(c_inc_ex, ext_inc, ct_inc, t_i2, candidates, strand)
                             and _terminal_extension_supported_by_exon(c_exc_ex, ext_exc, ct_exc, t_e2, candidates, strand)
@@ -1182,18 +1285,37 @@ def trace_protein_and_nmd_consequences(
                         ):
                             c_inc_ex, c_exc_ex, c_ord_inc, c_ord_exc, c_dna_inc, c_dna_exc, ct_inc, ct_exc = ext_inc, ext_exc, o_i, o_e, d_i, d_e, t_i2, t_e2
 
-                both_closed = int((ct_inc["stop_tx_nt"] is not None) and (ct_exc["stop_tx_nt"] is not None))
-                not_dual_nmd = int(not (ct_inc["nmd_sensitive"] and ct_exc["nmd_sensitive"]))
+                if cand_m.selenocysteine_blocks and selenocysteine_mode == "conditional":
+                    rk_i = _translate_and_evaluate_nmd(
+                        c_dna_inc, [b - a for a, b in c_ord_inc], _genomic_pos_to_tx_offset(c_inc_ex, strand, c_start_gpos),
+                        phase_offset=c_phase_off, canonical_stop_tx_end=can_end_inc, host_baseline_ptc_dist=host_base_ptc,
+                        sec_codon_tx_starts=_selenocysteine_tx_starts(c_inc_ex, strand, cand_m.selenocysteine_blocks),
+                        expected_start_codon=c_exp_start,
+                        start_codon_intact=_start_codon_preserved_genomically(c_inc_ex, strand, cand_m.start_codon_blocks),
+                    )
+                    rk_e = _translate_and_evaluate_nmd(
+                        c_dna_exc, [b - a for a, b in c_ord_exc], _genomic_pos_to_tx_offset(c_exc_ex, strand, c_start_gpos),
+                        phase_offset=c_phase_off, canonical_stop_tx_end=can_end_exc, host_baseline_ptc_dist=host_base_ptc,
+                        sec_codon_tx_starts=_selenocysteine_tx_starts(c_exc_ex, strand, cand_m.selenocysteine_blocks),
+                        expected_start_codon=c_exp_start,
+                        start_codon_intact=_start_codon_preserved_genomically(c_exc_ex, strand, cand_m.start_codon_blocks),
+                    )
+                    _reconcile_3utr_ejc_nmd_pair(rk_i, rk_e, can_end_inc, can_end_exc)
+                    both_closed = int((rk_i["stop_tx_nt"] is not None) and (rk_e["stop_tx_nt"] is not None))
+                    not_dual_nmd = int(not (rk_i["nmd_sensitive"] and rk_e["nmd_sensitive"]))
+                else:
+                    both_closed = int((ct_inc["stop_tx_nt"] is not None) and (ct_exc["stop_tx_nt"] is not None))
+                    not_dual_nmd = int(not (ct_inc["nmd_sensitive"] and ct_exc["nmd_sensitive"]))
                 b_rank = (both_closed, not_dual_nmd)
                 if b_rank > best_bundle_rank:
                     best_bundle_rank = b_rank
-                    chosen_bundle = (cand_m, c_inc_ex, c_exc_ex, c_ord_inc, c_ord_exc, c_dna_inc, c_dna_exc, ct_inc, ct_exc)
+                    chosen_bundle = (cand_m, c_inc_ex, c_exc_ex, c_ord_inc, c_ord_exc, c_dna_inc, c_dna_exc, ct_inc, ct_exc, can_end_inc, can_end_exc, c_exp_start)
                 if b_rank == (1, 1):
                     break
 
             if chosen_bundle is None:
                 raise ValueError(f"Unable to assemble coding isoform bundle for annotated event {eid}.")
-            host, inc_exons, exc_exons, ord_inc, ord_exc, dna_inc, dna_exc, t_inc, t_exc = chosen_bundle
+            host, inc_exons, exc_exons, ord_inc, ord_exc, dna_inc, dna_exc, t_inc, t_exc, host_can_end_i, host_can_end_e, host_exp_start = chosen_bundle
 
             sec_cond_info: dict | None = None
             if host.selenocysteine_blocks and selenocysteine_mode != "ignore":
@@ -1216,12 +1338,17 @@ def trace_protein_and_nmd_consequences(
                     dna_inc, [b - a for a, b in ord_inc], st_i_sec,
                     phase_offset=h_phase_off, canonical_stop_tx_end=c_end_i, host_baseline_ptc_dist=h_base_ptc,
                     sec_codon_tx_starts=_selenocysteine_tx_starts(inc_exons, strand, host.selenocysteine_blocks),
+                    expected_start_codon=host_exp_start,
+                    start_codon_intact=_start_codon_preserved_genomically(inc_exons, strand, host.start_codon_blocks),
                 )
                 sec_e = _translate_and_evaluate_nmd(
                     dna_exc, [b - a for a, b in ord_exc], st_e_sec,
                     phase_offset=h_phase_off, canonical_stop_tx_end=c_end_e, host_baseline_ptc_dist=h_base_ptc,
                     sec_codon_tx_starts=_selenocysteine_tx_starts(exc_exons, strand, host.selenocysteine_blocks),
+                    expected_start_codon=host_exp_start,
+                    start_codon_intact=_start_codon_preserved_genomically(exc_exons, strand, host.start_codon_blocks),
                 )
+                _reconcile_3utr_ejc_nmd_pair(sec_i, sec_e, c_end_i, c_end_e)
                 sec_cls, _ = _classify_nmd_pair(sec_i, sec_e)
                 sec_cond_info = {
                     "gtf_sec_sites": len(host.selenocysteine_blocks),
@@ -1236,13 +1363,36 @@ def trace_protein_and_nmd_consequences(
                     t_inc, t_exc = sec_i, sec_e
 
             cds_lo, cds_hi = host.cds_blocks[0][0], host.cds_blocks[-1][1]
-            ev_coords = [
-                int(rec[c])
-                for c in ("exonStart_0base", "exonEnd", "longExonStart_0base", "longExonEnd", "1stExonStart_0base", "2ndExonEnd", "riExonStart_0base", "riExonEnd")
-                if c in rec and pd.notna(rec[c])
-            ]
-            ev_lo, ev_hi = (min(ev_coords), max(ev_coords)) if ev_coords else (0, 0)
-            overlaps_cds = bool(ev_lo < cds_hi and ev_hi > cds_lo)
+            aff_blocks: list[tuple[int, int]] = []
+            if etype == "SE" and "exonStart_0base" in rec and pd.notna(rec["exonStart_0base"]):
+                aff_blocks = [(int(rec["exonStart_0base"]), int(rec["exonEnd"]))]
+            elif etype == "RI" and "upstreamEE" in rec and pd.notna(rec["upstreamEE"]):
+                aff_blocks = [(int(rec["upstreamEE"]), int(rec["downstreamES"]))]
+            elif etype in ("A3SS", "A5SS") and "longExonStart_0base" in rec and pd.notna(rec["longExonStart_0base"]):
+                l0_loc, l1_loc = int(rec["longExonStart_0base"]), int(rec["longExonEnd"])
+                s0_loc, s1_loc = int(rec["shortES"]), int(rec["shortEE"])
+                if l0_loc == s0_loc and s1_loc < l1_loc:
+                    aff_blocks = [(s1_loc, l1_loc)]
+                elif l1_loc == s1_loc and l0_loc < s0_loc:
+                    aff_blocks = [(l0_loc, s0_loc)]
+                else:
+                    aff_blocks = [(l0_loc, l1_loc)]
+            elif etype == "MXE" and "1stExonStart_0base" in rec and pd.notna(rec["1stExonStart_0base"]):
+                aff_blocks = [
+                    (int(rec["1stExonStart_0base"]), int(rec["1stExonEnd"])),
+                    (int(rec["2ndExonStart_0base"]), int(rec["2ndExonEnd"])),
+                ]
+            else:
+                ev_coords = [
+                    int(rec[c])
+                    for c in ("exonStart_0base", "exonEnd", "longExonStart_0base", "longExonEnd", "1stExonStart_0base", "2ndExonEnd", "riExonStart_0base", "riExonEnd")
+                    if c in rec and pd.notna(rec[c])
+                ]
+                if ev_coords:
+                    aff_blocks = [(min(ev_coords), max(ev_coords))]
+            ev_lo = min(a for a, _ in aff_blocks) if aff_blocks else 0
+            ev_hi = max(b for _, b in aff_blocks) if aff_blocks else 0
+            overlaps_cds = any(a < cds_hi and b > cds_lo for a, b in aff_blocks)
             if not overlaps_cds:
                 is_5utr = (ev_hi <= cds_lo) if strand == "+" else (ev_lo >= cds_hi)
                 loc = "5prime_UTR" if is_5utr else "3prime_UTR"
@@ -1255,7 +1405,21 @@ def trace_protein_and_nmd_consequences(
             elif not (t_inc["start_preserved"] and t_exc["start_preserved"]):
                 f_status = "translation_start_altered"
             elif abs(delta_nt) % 3 == 0:
-                f_status = "in_frame_PTC" if (t_inc["nmd_sensitive"] != t_exc["nmd_sensitive"]) else "in_frame_indel"
+                if t_inc["nmd_sensitive"] != t_exc["nmd_sensitive"]:
+                    f_status = "in_frame_PTC"
+                else:
+                    len_mismatch = (t_inc["aa_len"] - t_exc["aa_len"]) != (delta_nt // 3)
+                    early_stop_vs_can = (
+                        (host_can_end_i is not None and t_inc["stop_tx_nt"] is not None and int(t_inc["stop_tx_nt"]) < int(host_can_end_i))
+                        or (host_can_end_e is not None and t_exc["stop_tx_nt"] is not None and int(t_exc["stop_tx_nt"]) < int(host_can_end_e))
+                    )
+                    if host_can_end_i is None and host_can_end_e is None:
+                        early_stop_vs_can = (
+                            t_inc["stop_tx_nt"] is not None
+                            and t_exc["stop_tx_nt"] is not None
+                            and ((delta_nt >= 0 and t_inc["aa_len"] < t_exc["aa_len"]) or (delta_nt <= 0 and t_exc["aa_len"] < t_inc["aa_len"]))
+                        )
+                    f_status = "in_frame_non_nmd_PTC" if (len_mismatch and early_stop_vs_can) else "in_frame_indel"
             else:
                 f_status = "frameshift"
 

@@ -28,6 +28,9 @@ BIO_UNIT_ALIASES = (
     "individual",
     "individual_id",
     "animal_id",
+    "mouse_id",
+    "mouse",
+    "sample_donor",
 )
 BLANK_BIO_TOKENS = frozenset({"", "nan", "none", "na", "null", "n/a"})
 

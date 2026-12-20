@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import math
 import re
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -78,7 +79,7 @@ def _clean_id(val: object) -> str:
     return str(val).strip().strip('"').strip("'")
 
 
-def _extract_donor_id(row: pd.Series | dict[str, Any], fallback_sid: str) -> str:
+def _extract_donor_id(row: pd.Series | dict[str, Any], fallback_sid: str, *, sample_label: str | None = None) -> str:
     """Resolve biological donor identity across canonical metadata aliases, rejecting conflicting row aliases."""
     found: list[tuple[str, str]] = []
     for k in row.keys():
@@ -98,8 +99,9 @@ def _extract_donor_id(row: pd.Series | dict[str, Any], fallback_sid: str) -> str
         return fallback_sid
     distinct = list(dict.fromkeys(v for _, v in found))
     if len(distinct) > 1:
+        lbl = sample_label or fallback_sid
         raise ValueError(
-            f"Conflicting biological unit alias values on sample {fallback_sid!r}: "
+            f"Conflicting biological unit alias values on sample {lbl!r}: "
             + ", ".join(f"{col}={val!r}" for col, val in found)
         )
     return distinct[0]
@@ -147,10 +149,10 @@ def _dir_contrast_label(cand: Path) -> str:
     return cand.parent.name if cand.name.lower() == "rmats_post" else cand.name
 
 
-def _infer_order_from_rmats_bam_lists(
+def _infer_order_from_rmats_bam_lists_with_polarity(
     rdir: Path, arm1_sids: list[str], arm2_sids: list[str],
-) -> tuple[list[str], list[str]] | None:
-    """Infer within-arm replicate order from rMATS `b1.txt`/`b2.txt` BAM lists when 1:1 unique."""
+) -> tuple[list[str], list[str], bool] | None:
+    """Infer replicate order AND arm polarity (`inverted=True` when b1 matches arm2 and b2 matches arm1) from rMATS `b1.txt`/`b2.txt`."""
     if not arm1_sids or not arm2_sids:
         return None
     cand_dirs = [rdir]
@@ -189,9 +191,24 @@ def _infer_order_from_rmats_bam_lists(
 
     m1 = _map_arm(b1_p, arm1_sids)
     m2 = _map_arm(b2_p, arm2_sids)
-    if m1 is None or m2 is None:
+    if m1 is not None and m2 is not None:
+        return m1, m2, False
+    if set(arm1_sids) != set(arm2_sids):
+        r1 = _map_arm(b1_p, arm2_sids)
+        r2 = _map_arm(b2_p, arm1_sids)
+        if r1 is not None and r2 is not None:
+            return r1, r2, True
+    return None
+
+
+def _infer_order_from_rmats_bam_lists(
+    rdir: Path, arm1_sids: list[str], arm2_sids: list[str],
+) -> tuple[list[str], list[str]] | None:
+    """Infer within-arm replicate order from rMATS `b1.txt`/`b2.txt` BAM lists when 1:1 unique (forward polarity)."""
+    res = _infer_order_from_rmats_bam_lists_with_polarity(rdir, arm1_sids, arm2_sids)
+    if res is None or res[2]:
         return None
-    return m1, m2
+    return res[0], res[1]
 
 
 def _validate_bare_dir_contrast(
@@ -438,7 +455,7 @@ def _arm_support(
     med_eff = _finite_median(eff_list) if eff_list else 0.0
     counts_ok = counts_shape_ok and (invalid_cnt == 0)
     data_ok = shape_ok and counts_ok and (corrupt_psi == 0) and (usable >= req_k)
-    maj_k = max(2, int(math.floor(0.66 * expected)))
+    maj_k = max(2, int(math.ceil(0.66 * expected - 1e-9)))
     high_depth_maj = (
         expected >= 3
         and counts_ok
@@ -536,7 +553,12 @@ def qualify_ps_das_events(
         reverse = bool(rev.iloc[row_pos])
         if "IncFormLen" in row and "SkipFormLen" in row and pd.notna(row["IncFormLen"]) and pd.notna(row["SkipFormLen"]):
             try:
-                eff_mult = max(1.0, min(3.0, float(row["IncFormLen"]) / max(1.0, float(row["SkipFormLen"]))))
+                inc_fl = float(row["IncFormLen"])
+                skip_fl = float(row["SkipFormLen"])
+                if math.isfinite(inc_fl) and math.isfinite(skip_fl) and inc_fl > 0.0 and skip_fl > 0.0:
+                    eff_mult = max(1.0, min(3.0, inc_fl / max(1.0, skip_fl)))
+                else:
+                    eff_mult = 1.0
             except (TypeError, ValueError):
                 eff_mult = 1.0
         else:
@@ -670,12 +692,18 @@ def _resolve_verified_arm_order(
     raw_arm2: list[str],
     cid: str,
     enclosing_bundle: Path | None = None,
-) -> tuple[list[str], list[str], bool]:
+    return_inverted: bool = False,
+) -> tuple[list[str], list[str], bool] | tuple[list[str], list[str], bool, bool]:
     import json as _json
 
-    inferred = _infer_order_from_rmats_bam_lists(rdir, raw_arm1, raw_arm2)
-    if inferred is not None:
-        return inferred[0], inferred[1], True
+    inferred_pol = _infer_order_from_rmats_bam_lists_with_polarity(rdir, raw_arm1, raw_arm2)
+    if inferred_pol is not None:
+        m1, m2, bam_inverted = inferred_pol
+        if bam_inverted and not return_inverted:
+            raise ValueError(
+                f"rMATS b1.txt/b2.txt in {rdir} are inverted relative to expected arms ({arm1_lbl} vs {arm2_lbl}) for '{cid}'."
+            )
+        return (m1, m2, True, bam_inverted) if return_inverted else (m1, m2, True)
     bdir = enclosing_bundle or _find_enclosing_bundle(rdir)
     if bdir is not None:
         b1_bl = bdir / "rmats" / "bamlist" / f"{arm1_lbl}_bamlist.txt"
@@ -683,7 +711,7 @@ def _resolve_verified_arm_order(
         if b1_bl.is_file() and b2_bl.is_file():
             bl_ord = _infer_order_from_bamlist_files(b1_bl, b2_bl, raw_arm1, raw_arm2)
             if bl_ord is not None:
-                return bl_ord[0], bl_ord[1], True
+                return (bl_ord[0], bl_ord[1], True, False) if return_inverted else (bl_ord[0], bl_ord[1], True)
         try:
             m_ord, m_comps = _parse_manifest_rmats(bdir)
         except Exception:
@@ -701,7 +729,7 @@ def _resolve_verified_arm_order(
             and set(o1) == set(raw_arm1)
             and set(o2) == set(raw_arm2)
         ):
-            return list(o1), list(o2), True
+            return (list(o1), list(o2), True, False) if return_inverted else (list(o1), list(o2), True)
         ia_p = bdir / "pipeline_info" / "input_audit.json"
         if ia_p.is_file():
             try:
@@ -724,10 +752,10 @@ def _resolve_verified_arm_order(
                         and set(ca1) == set(raw_arm1)
                         and set(ca2) == set(raw_arm2)
                     ):
-                        return ca1, ca2, True
+                        return (ca1, ca2, True, False) if return_inverted else (ca1, ca2, True)
             except Exception:
                 pass
-    return raw_arm1, raw_arm2, False
+    return (raw_arm1, raw_arm2, False, False) if return_inverted else (raw_arm1, raw_arm2, False)
 
 
 def _validate_manifest_sample_order(
@@ -862,7 +890,7 @@ def load_rmats_study(
         for _, r in s_df.iterrows():
             sid = str(r.get("sample") or r.get("sample_id") or "").strip()
             cond = str(r.get("condition") or r.get("group") or "Group").strip()
-            bio = _extract_donor_id(r, sid)
+            bio = _extract_donor_id(r, "", sample_label=sid)
             if sid:
                 if sid in seen_sids:
                     raise ValueError(f"Duplicate physical sample_id {sid!r} in sample metadata ({s_path}).")
@@ -928,9 +956,20 @@ def load_rmats_study(
                 else:
                     raw_arm1 = [s["sample_id"] for s in sample_meta if s["condition"] == arm1_lbl]
                     raw_arm2 = [s["sample_id"] for s in sample_meta if s["condition"] == arm2_lbl]
-                    raw_arm1, raw_arm2, ver_ord = _resolve_verified_arm_order(
-                        rdir, arm1_lbl, arm2_lbl, raw_arm1, raw_arm2, cid, enclosing_bundle=bdir
+                    raw_arm1, raw_arm2, ver_ord, bam_inv = _resolve_verified_arm_order(
+                        rdir, arm1_lbl, arm2_lbl, raw_arm1, raw_arm2, cid, enclosing_bundle=bdir, return_inverted=True
                     )
+                    if bam_inv:
+                        if has_manifest_arms:
+                            raise ValueError(
+                                f"rMATS b1.txt/b2.txt in {rdir} contradict manifest.json rmats_group1/2 for '{cid}'."
+                            )
+                        warnings.warn(
+                            f"Detected inverted rMATS b1.txt/b2.txt arm polarity in {rdir} for '{cid}'; flipping reverse_direction.",
+                            RuntimeWarning,
+                            stacklevel=2,
+                        )
+                        rev_dir = not rev_dir
                     if require_verified_sample_order and not ver_ord and (len(raw_arm1) > 1 or len(raw_arm2) > 1):
                         raise ValueError(f"Unverified within-arm sample order for '{cid}' in {rdir}.")
                     explicit_order = ver_ord
@@ -953,7 +992,7 @@ def load_rmats_study(
             for _, r in s_df.iterrows():
                 sid = str(r.get("sample_id") or r.get("sample") or "").strip()
                 cond = str(r.get("condition") or r.get("group") or "Group").strip()
-                bio = _extract_donor_id(r, sid)
+                bio = _extract_donor_id(r, "", sample_label=sid)
                 if sid:
                     if sid in seen_sids:
                         raise ValueError(f"Duplicate physical sample_id {sid!r} in sample metadata ({sf}).")
@@ -993,9 +1032,16 @@ def load_rmats_study(
                 raw_d = [s["sample_id"] for s in sample_meta if s["condition"] == den_lbl]
                 a1_lbl, a2_lbl = (den_lbl, num_lbl) if rev_dir else (num_lbl, den_lbl)
                 a1_l, a2_l = (raw_d, raw_n) if rev_dir else (raw_n, raw_d)
-                a1_l, a2_l, ver_ord = _resolve_verified_arm_order(
-                    cand, a1_lbl, a2_lbl, a1_l, a2_l, cid, enclosing_bundle=enc_bdir
+                a1_l, a2_l, ver_ord, bam_inv = _resolve_verified_arm_order(
+                    cand, a1_lbl, a2_lbl, a1_l, a2_l, cid, enclosing_bundle=enc_bdir, return_inverted=True
                 )
+                if bam_inv:
+                    warnings.warn(
+                        f"Detected inverted rMATS b1.txt/b2.txt arm polarity in {cand} for '{cid}'; flipping reverse_direction.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                    rev_dir = not rev_dir
                 if require_verified_sample_order and not ver_ord and (len(a1_l) > 1 or len(a2_l) > 1):
                     raise ValueError(f"Unverified within-arm sample order for '{cid}' in {cand}.")
                 raw_n, raw_d = (a2_l, a1_l) if rev_dir else (a1_l, a2_l)
@@ -1052,9 +1098,16 @@ def load_rmats_study(
                 num_lbl, den_lbl, num_s, den_s, rev_dir = "Group1", "Group2", [], [], False
             a1_lbl, a2_lbl = (den_lbl, num_lbl) if rev_dir else (num_lbl, den_lbl)
             a1_l, a2_l = (den_s, num_s) if rev_dir else (num_s, den_s)
-            a1_l, a2_l, ver_ord = _resolve_verified_arm_order(
-                rdir, a1_lbl, a2_lbl, a1_l, a2_l, contrast_id, enclosing_bundle=enc_bdir
+            a1_l, a2_l, ver_ord, bam_inv = _resolve_verified_arm_order(
+                rdir, a1_lbl, a2_lbl, a1_l, a2_l, contrast_id, enclosing_bundle=enc_bdir, return_inverted=True
             )
+            if bam_inv:
+                warnings.warn(
+                    f"Detected inverted rMATS b1.txt/b2.txt arm polarity in {rdir} for '{contrast_id}'; flipping reverse_direction.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                rev_dir = not rev_dir
             if require_verified_sample_order and not ver_ord and (len(a1_l) > 1 or len(a2_l) > 1):
                 raise ValueError(f"Unverified within-arm sample order for '{contrast_id}' in {rdir}.")
             num_s, den_s = (a2_l, a1_l) if rev_dir else (a1_l, a2_l)

@@ -351,6 +351,7 @@ workflow KATANA_SINGLE_CELL_FROM_FASTQ {
             SC_RMATS_FROM_GTF.out.fromgtf_dir,
             ch_mtar,
             params.sc_group_col ?: 'condition',
+            params.sc_donor_col ?: '',
             params.sc_numerator ?: '',
             params.sc_denominator ?: '',
             params.sc_min_cells,

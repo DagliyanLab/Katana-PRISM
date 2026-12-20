@@ -330,6 +330,21 @@ def bridge_splicelink_modules_to_rbps(
     models = library.models
     m_ids = list(models.keys())
     mid_idx = {mid: i for i, mid in enumerate(m_ids)}
+    ic_weights = np.array([
+        float(max(0.25, np.sum(np.maximum(
+            2.0 + np.sum(
+                (np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0)
+                 / np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0).sum(axis=1, keepdims=True))
+                * np.log2(
+                    np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0)
+                    / np.clip(np.asarray(models[m]["matrix"], dtype=float), 1e-6, 1.0).sum(axis=1, keepdims=True)
+                ),
+                axis=1,
+            ),
+            0.0,
+        )) ** 1.5))
+        for m in m_ids
+    ], dtype=np.float64)
     rbps = sorted(library.rbp_to_models.keys())
     rbp_cols = {r: [mid_idx[m] for m in library.rbp_to_models[r] if m in mid_idx] for r in rbps}
 
@@ -458,7 +473,9 @@ def bridge_splicelink_modules_to_rbps(
     for r_i, r_name in enumerate(rbps):
         cols_r = rbp_cols[r_name]
         if cols_r:
-            F_rbp[:, :, r_i] = np.mean(norm_m[:, :, cols_r], axis=2)
+            w_ic = ic_weights[cols_r]
+            w_ic = w_ic / np.sum(w_ic)
+            F_rbp[:, :, r_i] = np.tensordot(norm_m[:, :, cols_r], w_ic, axes=([2], [0]))
 
     aff = rna_df[rna_df["layer"].eq("affected_sequence")]
     exon_gc_map, aff_len_map = {}, {}
@@ -514,25 +531,23 @@ def bridge_splicelink_modules_to_rbps(
 
     kme_vals = np.nan_to_num(merged["kME"].to_numpy(dtype=np.float64), nan=0.0)
 
-    # Shared host-gene permutation matrix across all modules simultaneously for pivotal Westfall-Young minP study_P_FWER
-    b_study = max(int(n_permutations), 4999)
-    rng_study = np.random.default_rng(int(seed) + 7919)
-    perm_shared = np.vstack([rng_study.permutation(n_genes) for _ in range(b_study)]) if n_genes >= 10 else None
+    # Single shared host-gene permutation matrix across all modules so nominal_P, module_P_FWER,
+    # and pivotal Westfall-Young minP study_P_FWER come from identical draws (guaranteeing study_P_FWER >= module_P_FWER).
+    b_perm = int(n_permutations)
+    rng_shared = np.random.default_rng(int(seed))
+    perm_shared = np.vstack([rng_shared.permutation(n_genes) for _ in range(b_perm)]) if n_genes >= 10 else None
     per_mod_cache: list[tuple[str, int, int, list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
     study_mod_maxima: list[np.ndarray] = []
 
     out_rows: list[dict] = []
-    for mod_idx, m_lbl in enumerate(non_grey):
+    for m_lbl in non_grey:
         in_m = merged["mod_label"].to_numpy() == m_lbl
         n_m_ev = int(in_m.sum())
         if n_m_ev < int(min_module_events):
             continue
         n_m_genes = int(len(set(genes[in_m])))
-        if n_genes < 10:
+        if n_genes < 10 or perm_shared is None:
             continue
-
-        rng_m = np.random.default_rng(int(seed) + 1009 * mod_idx)
-        perm_g = np.vstack([rng_m.permutation(n_genes) for _ in range(int(n_permutations))])
 
         arms = []
         if int((in_m & (kme_vals >= 0)).sum()) >= 6:
@@ -542,7 +557,7 @@ def bridge_splicelink_modules_to_rbps(
         if not arms:
             arms.append(("kME_all", np.where(in_m, np.maximum(np.abs(kme_vals), 0.25), 0.0)))
 
-        arm_Z_list, arm_score_list, arm_null_list, arm_study_null_list, arm_names = [], [], [], [], []
+        arm_Z_list, arm_score_list, arm_null_list, arm_names = [], [], [], []
         for a_name, y_raw in arms:
             y_res = _fwl_resid(y_raw, X_nuis, w)
             y_g = np.zeros(n_genes, dtype=np.float64)
@@ -551,62 +566,56 @@ def bridge_splicelink_modules_to_rbps(
             sd_perm = np.sqrt(np.sum(yc * yc) * sum_F2 / max(n_genes - 1, 1))
             valid_c = sd_perm > 1e-12
             Z_obs = np.divide(yc @ F_gc, sd_perm, out=np.zeros_like(sd_perm), where=valid_c)
-            Y_perm = yc[perm_g]
+            Y_perm = yc[perm_shared]
             null_Z = np.divide(
                 (Y_perm.astype(np.float32) @ F_gc.astype(np.float32)).astype(np.float64),
                 sd_perm[None, :],
-                out=np.zeros((int(n_permutations), F_gc.shape[1]), dtype=np.float64),
-                where=valid_c[None, :],
-            )
-            Y_perm_sh = yc[perm_shared]
-            study_null_Z = np.divide(
-                (Y_perm_sh.astype(np.float32) @ F_gc.astype(np.float32)).astype(np.float64),
-                sd_perm[None, :],
-                out=np.zeros((b_study, F_gc.shape[1]), dtype=np.float64),
+                out=np.zeros((b_perm, F_gc.shape[1]), dtype=np.float64),
                 where=valid_c[None, :],
             )
             Z_2d = Z_obs.reshape(n_reg, len(rbps))
-            null_3d = null_Z.reshape(int(n_permutations), n_reg, len(rbps))
-            study_null_3d = study_null_Z.reshape(b_study, n_reg, len(rbps))
+            null_3d = null_Z.reshape(b_perm, n_reg, len(rbps))
             # One-sided positive cis-binding enrichment across all 12 spatial cis-regulatory channels!
             sc_2d = np.maximum(Z_2d, 0.0)
             null_sc_3d = np.maximum(null_3d, 0.0)
-            study_null_sc_3d = np.maximum(study_null_3d, 0.0)
             arm_names.append(a_name)
             arm_Z_list.append(Z_2d)
             arm_score_list.append(sc_2d)
             arm_null_list.append(null_sc_3d)
-            arm_study_null_list.append(study_null_sc_3d)
 
         score_stack = np.stack(arm_score_list, axis=0)
         Z_stack = np.stack(arm_Z_list, axis=0)
         null_stack = np.stack(arm_null_list, axis=1)
-        study_null_stack = np.stack(arm_study_null_list, axis=1)
 
         rbp_max = np.max(score_stack, axis=(0, 1))
         null_rbp_max = np.max(null_stack, axis=(1, 2))
         glob_max = np.max(null_rbp_max, axis=1)
-        study_mod_max = np.max(study_null_stack, axis=(1, 2, 3))
-        study_mod_maxima.append(study_mod_max)
+        study_mod_maxima.append(glob_max)
 
-        nom_p = (1.0 + np.sum(null_rbp_max >= rbp_max[None, :] - 1e-6, axis=0)) / (n_permutations + 1.0)
-        fwer_p = (1.0 + np.sum(glob_max[:, None] >= rbp_max[None, :] - 1e-6, axis=0)) / (n_permutations + 1.0)
-        per_mod_cache.append((m_lbl, n_m_ev, n_m_genes, arm_names, score_stack, Z_stack, rbp_max, nom_p, fwer_p, study_mod_max))
+        nom_p = (1.0 + np.sum(null_rbp_max >= rbp_max[None, :] - 1e-6, axis=0)) / (b_perm + 1.0)
+        fwer_p = (1.0 + np.sum(glob_max[:, None] >= rbp_max[None, :] - 1e-6, axis=0)) / (b_perm + 1.0)
+        per_mod_cache.append((m_lbl, n_m_ev, n_m_genes, arm_names, score_stack, Z_stack, rbp_max, nom_p, fwer_p, glob_max))
 
     if study_mod_maxima:
-        # Westfall-Young pivotal minP across modules so modules of heterogeneous size (e.g. 30 vs 1,178 events) are uniform on [0, 1]
-        M_null = np.stack(study_mod_maxima, axis=1)  # (b_study, n_modules)
-        P_null_mod = np.empty_like(M_null)
-        for k_m in range(M_null.shape[1]):
-            col_s = np.sort(M_null[:, k_m])
-            ge_cnt = b_study - np.searchsorted(col_s, M_null[:, k_m] - 1e-9, side="left")
-            # Leave-one-out count (ge_cnt - 1) puts P_null_mod on the exact same {1/(B+1)..1} grid as p_obs_mod
-            P_null_mod[:, k_m] = (1.0 + np.maximum(ge_cnt - 1, 0)) / (b_study + 1.0)
-        min_p_null = np.min(P_null_mod, axis=1)  # (b_study,)
+        # Westfall-Young pivotal minP across modules using the exact same permutation draws as module_P_FWER
+        n_mod_tested = len(study_mod_maxima)
+        if n_mod_tested > 1:
+            M_null = np.stack(study_mod_maxima, axis=1)  # (b_perm, n_modules)
+            P_null_mod = np.empty_like(M_null)
+            for k_m in range(n_mod_tested):
+                col_s = np.sort(M_null[:, k_m])
+                ge_cnt = b_perm - np.searchsorted(col_s, M_null[:, k_m] - 1e-9, side="left")
+                P_null_mod[:, k_m] = (1.0 + np.maximum(ge_cnt - 1, 0)) / (b_perm + 1.0)
+            min_p_null = np.min(P_null_mod, axis=1)  # (b_perm,)
+        else:
+            min_p_null = None
 
-        for m_lbl, n_m_ev, n_m_genes, arm_names, score_stack, Z_stack, rbp_max, nom_p, fwer_p, s_mod_max in per_mod_cache:
-            p_obs_mod = (1.0 + np.sum(s_mod_max[:, None] >= rbp_max[None, :] - 1e-6, axis=0)) / (b_study + 1.0)
-            study_fwer_p = (1.0 + np.sum(min_p_null[:, None] <= p_obs_mod[None, :] + 1e-12, axis=0)) / (b_study + 1.0)
+        for m_lbl, n_m_ev, n_m_genes, arm_names, score_stack, Z_stack, rbp_max, nom_p, fwer_p, _s_mod_max in per_mod_cache:
+            if min_p_null is None:
+                study_fwer_p = fwer_p.copy()
+            else:
+                study_fwer_p = (1.0 + np.sum(min_p_null[:, None] <= fwer_p[None, :] + 1e-12, axis=0)) / (b_perm + 1.0)
+                study_fwer_p = np.maximum(study_fwer_p, fwer_p)
             n_m_r = len(nom_p)
             o_nom = np.argsort(nom_p, kind="mergesort")
             q_nom = np.minimum(1.0, np.minimum.accumulate((nom_p[o_nom] * n_m_r / np.arange(1, n_m_r + 1))[::-1])[::-1])
@@ -626,12 +635,21 @@ def bridge_splicelink_modules_to_rbps(
                     "stat_Z": round(float(Z_stack[best_a, best_reg, r_i]), 4),
                     "nominal_P": round(float(nom_p[r_i]), 5),
                     "module_FDR_BH": round(float(mod_fdr_bh[r_i]), 5),
+                    "study_FDR_BH": np.nan,
                     "module_P_FWER": round(float(fwer_p[r_i]), 5),
                     "study_P_FWER": round(float(study_fwer_p[r_i]), 5),
                     "sequence_rank": int(rank_i),
                 })
 
     out_df = pd.DataFrame(out_rows)
+    if not out_df.empty:
+        all_nom = out_df["nominal_P"].to_numpy(dtype=float)
+        n_tot_tests = len(all_nom)
+        o_all = np.argsort(all_nom, kind="mergesort")
+        q_all = np.minimum(1.0, np.minimum.accumulate((all_nom[o_all] * n_tot_tests / np.arange(1, n_tot_tests + 1))[::-1])[::-1])
+        study_fdr = np.empty(n_tot_tests, dtype=float)
+        study_fdr[o_all] = np.clip(q_all, 0.0, 1.0)
+        out_df["study_FDR_BH"] = np.round(study_fdr, 5)
     if rbp_expr_df is not None and not out_df.empty:
         out_df = annotate_rbp_expression_disambiguation(
             out_df,

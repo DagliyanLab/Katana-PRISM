@@ -1,4 +1,4 @@
-"""Standalone CLI for splicelink (1.0.9) — pure Python out-of-the-box, nf-core compatible."""
+"""Standalone CLI for splicelink (1.1.0) — pure Python out-of-the-box, nf-core compatible."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ from splicelink.evaluation import enrich_module_genes, score_modules
 from splicelink.network import consensus_core_audit, fit_splicelink
 from splicelink.qc_and_selection import select_events, unit_robust_audit
 
-__version__ = "1.0.9"
+__version__ = "1.1.0"
 def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SPLICELINK") -> None:
     """Emit standard nf-core `versions.yml` recording tool and Python versions."""
     import platform
@@ -19,7 +19,7 @@ def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SPLI
     p.parent.mkdir(parents=True, exist_ok=True)
     yml = (
         f'"{process_name}":\n'
-        f'    splicelink: "1.0.9"\n'
+        f'    splicelink: "1.1.0"\n'
         f'    python: "{platform.python_version()}"\n'
     )
     p.write_text(yml, encoding="utf-8")
@@ -28,7 +28,7 @@ def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SPLI
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="splicelink",
-        description="SpliceLink 1.0.9: Excess-BioVar debiased signed TOM co-splicing network & module discovery.",
+        description="SpliceLink 1.1.0: Excess-BioVar debiased signed TOM co-splicing network & module discovery.",
     )
     parser.add_argument("--version", action="version", version=f"splicelink {__version__}")
     parser.add_argument("--bundle", type=Path, default=None, help="Katana upstream bundle directory (auto-extracts PSI & support matrices)")
@@ -89,7 +89,12 @@ def main(argv: list[str] | None = None) -> int:
         ]
         support = pd.read_csv(args.support, sep="\t", index_col=0) if args.support is not None else None
 
-    masked, audit = unit_robust_audit(usage, meta, support)
+    masked, audit = unit_robust_audit(
+        usage,
+        meta,
+        support,
+        require_positive_excess_variance=(args.ranking_metric == "excess_bio_variance"),
+    )
     selected, sel_audit = select_events(masked, audit, feature_cap=args.feature_cap, ranking_metric=args.ranking_metric)
     sel_audit.to_csv(out_dir / "event_selection_audit.tsv.gz", sep="\t", index_label="event_key")
 

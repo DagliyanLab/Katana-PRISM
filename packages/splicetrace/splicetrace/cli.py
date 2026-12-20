@@ -1,4 +1,4 @@
-"""Standalone CLI for splicetrace (1.0.9) — Package & nf-core unified interface."""
+"""Standalone CLI for splicetrace (1.1.0) — Package & nf-core unified interface."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ from splicetrace.rmats_io import _find_enclosing_bundle, load_rmats_measurable_e
 from splicetrace.rna_forms import IndexedFasta, compute_flank_gc_fast, extract_event_rna, trace_motif_instances
 from splicetrace.scanner import run_splicetrace_scan
 
-__version__ = "1.0.9"
+__version__ = "1.1.0"
 
 
 def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SPLICETRACE") -> None:
@@ -166,6 +166,39 @@ def _build_artifacts_ledger(out_dir: Path, files: list[Path]) -> dict[str, dict[
     return ledger
 
 
+def _prioritize_events_for_protein_trace(ev_df: pd.DataFrame, max_events: int = 500) -> pd.DataFrame:
+    """Deterministically select up to `max_events` top-ranked events across all event types (not file-order head)."""
+    if len(ev_df) <= max_events:
+        return ev_df
+    work = ev_df.copy()
+    sort_cols: list[str] = []
+    ascending: list[bool] = []
+    if "fdr" in work.columns:
+        work["_sort_fdr"] = pd.to_numeric(work["fdr"], errors="coerce").fillna(1.0)
+        sort_cols.append("_sort_fdr")
+        ascending.append(True)
+    elif "FDR" in work.columns:
+        work["_sort_fdr"] = pd.to_numeric(work["FDR"], errors="coerce").fillna(1.0)
+        sort_cols.append("_sort_fdr")
+        ascending.append(True)
+    pv_col = next((c for c in ("PValue", "pvalue", "p_value") if c in work.columns), None)
+    if pv_col is not None:
+        work["_sort_pv"] = pd.to_numeric(work[pv_col], errors="coerce").fillna(1.0)
+        sort_cols.append("_sort_pv")
+        ascending.append(True)
+    if "dpsi" in work.columns:
+        work["_sort_abs_dpsi"] = pd.to_numeric(work["dpsi"], errors="coerce").abs().fillna(0.0)
+        sort_cols.append("_sort_abs_dpsi")
+        ascending.append(False)
+    if "event_id" in work.columns:
+        sort_cols.append("event_id")
+        ascending.append(True)
+    if sort_cols:
+        work = work.sort_values(sort_cols, ascending=ascending, kind="mergesort")
+    drop_tmp = [c for c in ("_sort_fdr", "_sort_pv", "_sort_abs_dpsi") if c in work.columns]
+    return work.drop(columns=drop_tmp).head(max_events)
+
+
 def _run_gtf_and_5plots(
     ev_df: pd.DataFrame,
     conseq_df: pd.DataFrame,
@@ -177,7 +210,11 @@ def _run_gtf_and_5plots(
     written_files: list[Path] | None = None,
 ) -> dict:
     prot_df = trace_protein_and_nmd_consequences(
-        ev_df.head(500), gtf_path, fasta_path, indexed_fasta_cls=IndexedFasta, species=species
+        _prioritize_events_for_protein_trace(ev_df, max_events=500),
+        gtf_path,
+        fasta_path,
+        indexed_fasta_cls=IndexedFasta,
+        species=species,
     )
     prot_p = out_dir / "protein_and_nmd_consequences.tsv"
     prot_df.to_csv(prot_p, sep="\t", index=False)
@@ -229,7 +266,7 @@ def _run_gtf_and_5plots(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="splicetrace",
-        description="SpliceTrace 1.0.9: Bulk AS RBP discovery, mature-mRNA motif, SpliceLink bridge & GTF/UniProt ORF/NMD suite.",
+        description="SpliceTrace 1.1.0: Bulk AS RBP discovery, mature-mRNA motif, SpliceLink bridge & GTF/UniProt ORF/NMD suite.",
     )
     parser.add_argument("--version", action="version", version=f"splicetrace {__version__}")
     parser.add_argument("--rmats", type=Path, default=None, help="rMATS directory, .tar.gz archive, or measurable events table")

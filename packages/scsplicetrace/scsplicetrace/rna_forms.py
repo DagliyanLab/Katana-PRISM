@@ -261,29 +261,79 @@ def regulatory_intron_specs(
     intron_nt: int = 200,
     distal_intron_nt: int = 0,
     acceptor_core_nt: int = 20,
+    event_type: str | None = None,
 ) -> list[tuple[str, list[tuple[int, int]]]]:
     """Return canonical donor/acceptor regulatory pre-mRNA intervals (plus optional separate [intron_nt..distal] regions).
 
-    Setting `acceptor_core_nt=3` masks only the invariant 3'YAG consensus and preserves the [-20..-3] nt
-    polypyrimidine tract (critical for U2AF2, PTBP1/2, PCBP2, TIA1/TIAL1, and HNRNPC).
+    - Enforces midpoint truncation (`size // 2`) and strict splice-site consensus masking (`[6, size - acc_off)`) on
+      short introns so proximal/distal donor and acceptor windows remain disjoint and never bleed into opposite splice
+      sites.
+    - Excludes the SE `exclusion` spanning gap (which contains the skipped cassette exon) and clips MXE gaps at
+      internal mutually exclusive exon boundaries so exonic sequence never contaminates intronic regulatory features.
+    - Setting `acceptor_core_nt=3` masks only the invariant 3'YAG consensus and preserves the [-20..-3] nt
+      polypyrimidine tract (critical for U2AF2, PTBP1/2, PCBP2, TIA1/TIAL1, and HNRNPC).
     """
     acc_off = max(int(acceptor_core_nt), 3)
+    kind = str(event_type).upper() if event_type is not None else ""
+    inc_blks = forms.get("inclusion", [])
+    exc_blks = forms.get("exclusion", [])
+    is_se = (kind == "SE") or (
+        kind == ""
+        and len(inc_blks) == 3
+        and len(exc_blks) == 2
+        and inc_blks[0] == exc_blks[0]
+        and inc_blks[2] == exc_blks[1]
+    )
+    is_mxe = (kind == "MXE") or (
+        kind == ""
+        and len(inc_blks) == 3
+        and len(exc_blks) == 3
+        and inc_blks[0] == exc_blks[0]
+        and inc_blks[2] == exc_blks[2]
+        and inc_blks[1] != exc_blks[1]
+    )
+    form_iter = ("inclusion",) if is_se else ("inclusion", "exclusion")
     specs: list[tuple[str, list[tuple[int, int]]]] = []
-    for form in ("inclusion", "exclusion"):
+    for form in form_iter:
+        alt_blks = forms["exclusion" if form == "inclusion" else "inclusion"] if is_mxe else ()
         for i, (a, b) in enumerate(zip(forms[form], forms[form][1:]), 1):
             gap = (a[1], b[0]) if strand == "+" else (b[1], a[0])
             size = gap[1] - gap[0]
-            if size > 6:
-                specs.append((f"{form}_junction_{i}_donor_intron", [tx_slice(gap, strand, 6, min(size, intron_nt))]))
-            if size > acc_off:
-                specs.append((f"{form}_junction_{i}_acceptor_intron", [tx_slice(gap, strand, max(0, size - intron_nt), size - acc_off)]))
-            if distal_intron_nt > intron_nt and size > intron_nt + acc_off + 5:
-                d_end = min(size - acc_off, distal_intron_nt)
-                if d_end > intron_nt:
-                    specs.append((f"{form}_junction_{i}_donor_intron_distal", [tx_slice(gap, strand, intron_nt, d_end)]))
-                a_start = max(6, size - distal_intron_nt)
-                if size - intron_nt > a_start:
-                    specs.append((f"{form}_junction_{i}_acceptor_intron_distal", [tx_slice(gap, strand, a_start, size - intron_nt)]))
+            if size <= 0:
+                continue
+            donor_gap = gap
+            acceptor_gap = gap
+            if is_mxe:
+                interior = [blk for blk in alt_blks if gap[0] < blk[0] and blk[1] < gap[1]]
+                if interior:
+                    if strand == "+":
+                        donor_gap = (gap[0], min(blk[0] for blk in interior))
+                        acceptor_gap = (max(blk[1] for blk in interior), gap[1])
+                    else:
+                        donor_gap = (max(blk[1] for blk in interior), gap[1])
+                        acceptor_gap = (gap[0], min(blk[0] for blk in interior))
+
+            d_size = donor_gap[1] - donor_gap[0]
+            if d_size > 6 + acc_off:
+                d_mid = d_size // 2
+                d_end = min(intron_nt, d_mid, d_size - acc_off)
+                if d_end > 6:
+                    specs.append((f"{form}_junction_{i}_donor_intron", [tx_slice(donor_gap, strand, 6, d_end)]))
+                if distal_intron_nt > intron_nt:
+                    dd_end = min(distal_intron_nt, d_mid, d_size - acc_off)
+                    if dd_end > intron_nt:
+                        specs.append((f"{form}_junction_{i}_donor_intron_distal", [tx_slice(donor_gap, strand, intron_nt, dd_end)]))
+
+            a_size = acceptor_gap[1] - acceptor_gap[0]
+            if a_size > 6 + acc_off:
+                a_mid = a_size // 2
+                a_start = max(a_size - intron_nt, a_mid, 6)
+                if a_size - acc_off > a_start:
+                    specs.append((f"{form}_junction_{i}_acceptor_intron", [tx_slice(acceptor_gap, strand, a_start, a_size - acc_off)]))
+                if distal_intron_nt > intron_nt:
+                    da_start = max(a_size - distal_intron_nt, a_mid, 6)
+                    if a_size - intron_nt > da_start:
+                        specs.append((f"{form}_junction_{i}_acceptor_intron_distal", [tx_slice(acceptor_gap, strand, da_start, a_size - intron_nt)]))
     return specs
 
 
@@ -331,6 +381,7 @@ def extract_event_rna(
                     intron_nt=intron_nt,
                     distal_intron_nt=distal_intron_nt,
                     acceptor_core_nt=acceptor_core_nt,
+                    event_type=str(row["event_type"]),
                 ):
                     specs.append((reg_name, reg_blocks, "regulatory_pre_mRNA"))
 
@@ -381,7 +432,7 @@ def compute_flank_gc_fast(
         chrom = fasta.resolve_chrom(str(row["chr"]))
         forms = event_forms(row, anchor_nt=anchor_nt)
         seen_intervals: set[tuple[int, int]] = set()
-        for _, blks in regulatory_intron_specs(forms, strand, intron_nt=intron_nt):
+        for _, blks in regulatory_intron_specs(forms, strand, intron_nt=intron_nt, event_type=str(row["event_type"])):
             for a, b in blks:
                 # GC content is strand-invariant (G+C == C+G), avoiding reverse-complement overhead!
                 if (a, b) not in seen_intervals:

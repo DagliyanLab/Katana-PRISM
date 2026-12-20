@@ -297,7 +297,10 @@ def run_bulk_continuous_rescue(
         pv_fin = np.ones(len(df), dtype=bool)
         pval_all = np.clip(fdr_all, 1e-12, 1.0)
     dpsi_v = df["dpsi"].to_numpy(dtype=float)
-    df["log_depth"] = np.log1p(np.maximum(df["depth"].to_numpy(dtype=float), 1.0))
+    depth_arr = df["depth"].to_numpy(dtype=float)
+    fin_d = np.isfinite(depth_arr)
+    med_depth = float(np.median(depth_arr[fin_d])) if np.any(fin_d) else 1.0
+    df["log_depth"] = np.log1p(np.maximum(np.where(fin_d, depth_arr, med_depth), 1.0))
 
     is_fg = pv_fin & (fdr_all <= 0.10) & (np.abs(dpsi_v) >= 0.05)
     if int(is_fg.sum()) < 35:
@@ -319,8 +322,13 @@ def run_bulk_continuous_rescue(
             bp_et = bg_pool.loc[bg_pool["event_type"].eq(et)].copy()
             if bp_et.empty:
                 continue
-            med_d, med_p = float(fg_et["log_depth"].median()), float(fg_et["baseline_PSI"].median())
-            bp_et["_dist"] = ((bp_et["log_depth"] - med_d) / 0.85) ** 2 + ((bp_et["baseline_PSI"] - med_p) / 0.22) ** 2
+            ld_vals = fg_et["log_depth"].to_numpy(dtype=float)
+            bp_vals = fg_et["baseline_PSI"].to_numpy(dtype=float)
+            med_d = float(np.nanmedian(ld_vals)) if np.any(np.isfinite(ld_vals)) else 0.0
+            med_p = float(np.nanmedian(bp_vals)) if np.any(np.isfinite(bp_vals)) else 0.5
+            bp_ld = np.where(np.isfinite(bp_et["log_depth"].to_numpy(dtype=float)), bp_et["log_depth"].to_numpy(dtype=float), med_d)
+            bp_bp = np.where(np.isfinite(bp_et["baseline_PSI"].to_numpy(dtype=float)), bp_et["baseline_PSI"].to_numpy(dtype=float), med_p)
+            bp_et["_dist"] = ((bp_ld - med_d) / 0.85) ** 2 + ((bp_bp - med_p) / 0.22) ** 2
             n_take = min(len(bp_et), max(250, 5 * len(fg_et)))
             bg_parts.append(bp_et.sort_values(["_dist", "event_id"], kind="mergesort").head(n_take).drop(columns=["_dist"]))
         bg_df = pd.concat(bg_parts, ignore_index=True) if bg_parts else bg_pool.head(800)
@@ -436,6 +444,11 @@ def run_bulk_continuous_rescue(
         *[(etypes == et).astype(float) for et in uniq_et[1:]],
     ])
     X_nuis = np.column_stack(nuis_cols)
+    for col_i in range(1, X_nuis.shape[1]):
+        col = X_nuis[:, col_i]
+        bad = ~np.isfinite(col)
+        if np.any(bad):
+            X_nuis[bad, col_i] = float(np.median(col[~bad])) if np.any(~bad) else 0.0
 
     dpsi_c = cont_df["dpsi"].to_numpy(dtype=float)
     pv_c_ser = cont_df[pv_col_name] if pv_col_name is not None else (cont_df[fdr_col_name] if fdr_col_name is not None else pd.Series(1.0, index=cont_df.index))

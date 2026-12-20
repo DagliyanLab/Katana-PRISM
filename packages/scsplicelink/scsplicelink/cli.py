@@ -1,4 +1,4 @@
-"""Standalone CLI for scsplicelink (1.0.9) — Smart-seq3 support-precision co-splicing network & modules."""
+"""Standalone CLI for scsplicelink (1.1.0) — Smart-seq3 support-precision co-splicing network & modules."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,7 @@ from scsplicelink.qc_and_selection import (
     select_sc_events,
 )
 
-__version__ = "1.0.9"
+__version__ = "1.1.0"
 def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SCSPLICELINK") -> None:
     """Emit standard nf-core `versions.yml` recording tool and Python versions."""
     import platform
@@ -23,7 +23,7 @@ def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SCSP
     p.parent.mkdir(parents=True, exist_ok=True)
     yml = (
         f'"{process_name}":\n'
-        f'    scsplicelink: "1.0.9"\n'
+        f'    scsplicelink: "1.1.0"\n'
         f'    python: "{platform.python_version()}"\n'
     )
     p.write_text(yml, encoding="utf-8")
@@ -32,7 +32,7 @@ def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SCSP
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="scsplicelink",
-        description="scSpliceLink 1.0.9: Smart-seq3 Hybrid-Manifold ExcessBioVar & support-precision TOM co-splicing network.",
+        description="scSpliceLink 1.1.0: Smart-seq3 Hybrid-Manifold ExcessBioVar & support-precision TOM co-splicing network.",
     )
     p.add_argument("--version", action="version", version=f"scsplicelink {__version__}")
     p.add_argument("--usage", type=Path, required=False, help="TSV(.gz): cell_id rows x event_id columns observed usage")
@@ -155,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         donor_col=args.donor_col,
         level=args.level, top_fraction=args.top_fraction, repeats=args.repeats,
         random_seed=args.seed, min_module_size=args.min_module_size, use_r_dynamic_cut=False,
+        require_qc_whitelist=("qc_pass" in metadata.columns),
     )
     net.edges.to_csv(out / "scsplicelink_edges.tsv", sep="\t", index=False)
     net.modules.to_csv(out / "scsplicelink_modules.tsv", sep="\t", index=False)

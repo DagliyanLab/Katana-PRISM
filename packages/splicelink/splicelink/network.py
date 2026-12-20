@@ -77,7 +77,11 @@ def compute_tukey_bicor_matrix(
         and float(np.min(sample_weights)) > 0.0
         and not np.allclose(sample_weights, sample_weights[0])
     )
-    eff_n = float(np.sum(sample_weights)) if use_weights else float(n_samp)
+    if use_weights:
+        w_arr = np.asarray(sample_weights, dtype=float)
+        eff_n = float((np.sum(w_arr) ** 2) / np.maximum(np.sum(w_arr * w_arr), 1e-18))
+    else:
+        eff_n = float(n_samp)
     p_tail = min(0.25, max(max_p_outliers / 2.0, 1.25 / max(eff_n, 4.0)))
 
     if use_weights:
@@ -225,13 +229,14 @@ def _cut_dendrogram_into_modules(dissim: np.ndarray, min_module_size: int = 20, 
 
     W = np.clip(1.0 - d_clean, 0.0, 1.0)
     np.fill_diagonal(W, 0.0)
-    try:
-        import networkx as nx
+    triu_i, triu_j = np.triu_indices(n, k=1)
+    weights = W[triu_i, triu_j]
+    pos_w = weights[weights > 1e-9]
+    has_tom_signal = len(pos_w) >= max(4, n) and float(np.quantile(pos_w, 0.99)) >= 0.08
+    if has_tom_signal:
+        try:
+            import networkx as nx
 
-        triu_i, triu_j = np.triu_indices(n, k=1)
-        weights = W[triu_i, triu_j]
-        pos_w = weights[weights > 1e-9]
-        if len(pos_w) >= max(4, n):
             thr = float(np.quantile(pos_w, 0.70))
             keep_mask = weights > thr
             if int(keep_mask.sum()) < 2 * n:
@@ -246,28 +251,32 @@ def _cut_dendrogram_into_modules(dissim: np.ndarray, min_module_size: int = 20, 
                 mapped = np.zeros(n, dtype=int)
                 for new_id, comm in enumerate(big_comms, start=1):
                     mapped[list(comm)] = new_id
-                return mapped
-    except Exception:
-        pass
+                if _modularity_score_sn(W, mapped) >= 0.05:
+                    return mapped
+        except Exception:
+            pass
 
     best_labels = np.zeros(n, dtype=int)
     best_score = -1.0
-    for q in np.linspace(0.15, 0.96, 28):
-        h = float(np.quantile(Z[:, 2], q))
-        raw = fcluster(Z, t=h, criterion="distance")
-        vc = pd.Series(raw).value_counts()
-        valid = vc[(vc >= int(min_module_size)) & (vc <= max(int(min_module_size), int(0.75 * n)))].index.tolist()
-        if not valid:
-            continue
-        mapped = np.zeros(n, dtype=int)
-        for new_id, cid in enumerate(valid, start=1):
-            mapped[raw == cid] = new_id
-        q_mod = max(_modularity_score_sn(W, mapped), 0.01)
-        cov = float(np.mean(mapped > 0))
-        sc = q_mod * float(np.sqrt(max(cov, 0.05))) * float(np.log1p(min(len(valid), 12)))
-        if sc > best_score:
-            best_score = sc
-            best_labels = mapped
+    if has_tom_signal:
+        for q in np.linspace(0.15, 0.96, 28):
+            h = float(np.quantile(Z[:, 2], q))
+            raw = fcluster(Z, t=h, criterion="distance")
+            vc = pd.Series(raw).value_counts()
+            valid = vc[(vc >= int(min_module_size)) & (vc <= max(int(min_module_size), int(0.75 * n)))].index.tolist()
+            if not valid:
+                continue
+            mapped = np.zeros(n, dtype=int)
+            for new_id, cid in enumerate(valid, start=1):
+                mapped[raw == cid] = new_id
+            q_mod = _modularity_score_sn(W, mapped)
+            if q_mod < 0.05:
+                continue
+            cov = float(np.mean(mapped > 0))
+            sc = q_mod * float(np.sqrt(max(cov, 0.05))) * float(np.log1p(min(len(valid), 12)))
+            if sc > best_score:
+                best_score = sc
+                best_labels = mapped
     if int(best_labels.max()) >= 2:
         return best_labels
     if cand_lbl is not None and int(cand_lbl.max()) >= 1:
@@ -463,8 +472,45 @@ def fit_splicelink(
     bc = compute_tukey_bicor_matrix(X, max_p_outliers=max_p_outliers, sample_weights=eff_weights)
     eff_power = pick_soft_threshold(bc) if int(power) <= 0 else int(power)
     tom = compute_signed_tom_from_bicor(bc, power=eff_power)
-    raw_mods = _cut_dendrogram_into_modules(1.0 - tom, min_module_size=min_module_size, deep_split=deep_split)
-    final_mods, kme = _merge_close_modules_and_kme(X, raw_mods, merge_cut_height=merge_cut_height)
+
+    # Marchenko-Pastur & TOM noise-floor gate: prevent fabricating Louvain modules on IID white noise
+    n_ev_mat, n_samp_mat = X.shape
+    if eff_weights is not None:
+        w_n = np.asarray(eff_weights, dtype=float)
+        eff_n_mp = float((np.sum(w_n) ** 2) / np.maximum(np.sum(w_n * w_n), 1e-18))
+    else:
+        eff_n_mp = float(n_samp_mat)
+    xm_mp = X.mean(axis=1, keepdims=True)
+    xsd_mp = np.maximum(X.std(axis=1, ddof=1, keepdims=True), 1e-8)
+    Xz_mp = (X - xm_mp) / xsd_mp
+    s1_mp = float(np.linalg.svd(Xz_mp, compute_uv=False)[0]) if min(n_ev_mat, n_samp_mat) >= 2 else 0.0
+    lam1_mp = (s1_mp ** 2) / max(float(n_samp_mat - 1), 1.0)
+    df_mp = max(eff_n_mp - 1.0, 1.0)
+    mp_edge = ((np.sqrt(float(n_ev_mat)) + np.sqrt(df_mp)) ** 2) / df_mp
+    ti_m, tj_m = np.triu_indices(n_ev_mat, k=1)
+    q99_tom = float(np.quantile(tom[ti_m, tj_m], 0.99)) if len(ti_m) > 0 else 0.0
+    if lam1_mp <= 1.15 * mp_edge and q99_tom < 0.12:
+        final_mods = np.zeros(n_ev_mat, dtype=int)
+        kme = np.full(n_ev_mat, np.nan, dtype=float)
+    else:
+        raw_mods = _cut_dendrogram_into_modules(1.0 - tom, min_module_size=min_module_size, deep_split=deep_split)
+        final_mods, kme = _merge_close_modules_and_kme(X, raw_mods, merge_cut_height=merge_cut_height)
+        # Demote incoherent noise partitions whose mean off-diagonal within-module signed bicor < 0.10
+        kept_mods = final_mods.copy()
+        dropped_any = False
+        for m_id in sorted(set(kept_mods) - {0}):
+            idx_m = np.flatnonzero(kept_mods == m_id)
+            if len(idx_m) < 2:
+                kept_mods[idx_m] = 0
+                dropped_any = True
+                continue
+            sub_bc = bc[np.ix_(idx_m, idx_m)]
+            mean_r_m = float((np.sum(sub_bc) - np.trace(sub_bc)) / (len(idx_m) * (len(idx_m) - 1)))
+            if not np.isfinite(mean_r_m) or mean_r_m < 0.10:
+                kept_mods[idx_m] = 0
+                dropped_any = True
+        if dropped_any:
+            final_mods, kme = _merge_close_modules_and_kme(X, kept_mods, merge_cut_height=merge_cut_height)
     df = pd.DataFrame({
         "event_key": complete.index.astype(str),
         "module": final_mods.astype(int),
@@ -539,6 +585,7 @@ def consensus_core_audit(
             merge_cut_height=merge_cut_height,
             max_p_outliers=max_p_outliers,
             backend=backend,
+            meta=sub_meta,
         )
         sub_map = sub_assign.set_index("event_key")["module"]
         shared = [i for i, k in enumerate(keys) if k in sub_map.index]

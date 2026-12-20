@@ -1,4 +1,4 @@
-"""Standalone CLI for scsplicetrace (1.0.9) with Extensible Motif Library, Module Bridge & GTF/UniProt Proteome Viz."""
+"""Standalone CLI for scsplicetrace (1.1.0) with Extensible Motif Library, Module Bridge & GTF/UniProt Proteome Viz."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +28,7 @@ from scsplicetrace.sequence_and_consequence import (
 )
 from scsplicetrace.target_and_psi_models import rank_rbp_target_events
 
-__version__ = "1.0.9"
+__version__ = "1.1.0"
 
 
 def write_nfcore_versions_yml(path: Path | str, process_name: str = "KATANA_SCSPLICETRACE") -> None:
@@ -118,7 +118,7 @@ def handle_library_management_commands(args: argparse.Namespace) -> tuple[bool, 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="scsplicetrace",
-        description="scSpliceTrace 1.0.9: Smart-seq3 RBP discovery, mature-mRNA motif, Module Bridge & GTF/UniProt Proteome Consequences.",
+        description="scSpliceTrace 1.1.0: Smart-seq3 RBP discovery, mature-mRNA motif, Module Bridge & GTF/UniProt Proteome Consequences.",
     )
     p.add_argument("--version", action="version", version=f"scsplicetrace {__version__}")
     p.add_argument("--events", type=Path, required=False)
@@ -283,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
             conseq_df = trace_sc_mature_motif_consequences(rna_df, contrast_df, lib)
             res = discover_sc_rbp_programs(
                 contrast_df, rbp_tensor, rbps, region_names, cov_df,
+                tensor_event_ids=ev_ids,
                 donor_delta_df=donor_deltas, mature_consequences_df=conseq_df,
                 n_permutations=args.permutations, seed=args.seed,
             )
@@ -314,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
                 distal_intron_nt=args.distal_intron_nt,
                 rbp_expr_df=rbp_expr_df,
                 min_rbp_expr=args.min_rbp_expr,
-                n_permutations=min(args.permutations, 3999), seed=args.seed,
+                n_permutations=args.permutations, seed=args.seed,
             )
             br_p = out / "sc_module_rbp_bridge.tsv"
             br_df.to_csv(br_p, sep="\t", index=False)

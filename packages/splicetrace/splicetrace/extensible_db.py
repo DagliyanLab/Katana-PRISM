@@ -431,12 +431,33 @@ class CuratedMotifLibrary:
         new_models: dict[str, dict] = {}
         for mid, spec in self.models.items():
             mspec = dict(spec)
-            mspec["RBPs"] = [human_to_mouse_rbp_symbol(r) for r in spec.get("RBPs", ())]
+            mspec["RBPs"] = list(dict.fromkeys(human_to_mouse_rbp_symbol(r) for r in spec.get("RBPs", ())))
             new_models[mid] = mspec
         for h_rbp, mids in self.rbp_to_models.items():
             m_sym = self.rbp_metadata.get(h_rbp, {}).get("mouse_symbol", human_to_mouse_rbp_symbol(h_rbp))
-            new_r2m[m_sym] = mids
-            new_meta[m_sym] = {**self.rbp_metadata.get(h_rbp, {}), "human_symbol": h_rbp, "mouse_symbol": m_sym}
+            prev_mids = list(new_r2m.get(m_sym, ()))
+            seen_mids = set(prev_mids)
+            for mid in mids:
+                if mid not in seen_mids:
+                    prev_mids.append(mid)
+                    seen_mids.add(mid)
+            new_r2m[m_sym] = tuple(prev_mids)
+            if m_sym not in new_meta:
+                new_meta[m_sym] = {**self.rbp_metadata.get(h_rbp, {}), "human_symbol": h_rbp, "mouse_symbol": m_sym}
+            else:
+                existing = new_meta[m_sym]
+                prev_p = [p for p in str(existing.get("merged_human_paralogs", existing.get("human_symbol", ""))).split(";") if p]
+                if h_rbp not in prev_p:
+                    prev_p.append(h_rbp)
+                if existing.get("human_symbol", "").upper() != m_sym.upper() and h_rbp.upper() == m_sym.upper():
+                    new_meta[m_sym] = {
+                        **self.rbp_metadata.get(h_rbp, {}),
+                        "human_symbol": h_rbp,
+                        "mouse_symbol": m_sym,
+                        "merged_human_paralogs": ";".join(sorted(set(prev_p))),
+                    }
+                else:
+                    existing["merged_human_paralogs"] = ";".join(sorted(set(prev_p)))
         return CuratedMotifLibrary(
             name=f"{self.name}_Mus_musculus",
             models=new_models,

@@ -167,14 +167,18 @@ def empirical_bayes_fisher_shrink(
     n = np.asarray(n_eff_vec, dtype=float)
     ok = np.asarray(eligible_mask, dtype=bool) & np.isfinite(r) & np.isfinite(n) & (n > 3.2)
     if not np.any(ok):
-        return np.full_like(r, np.nan), {"prior_tau2": 1e-4, "eligible_pairs": 0}
+        return np.full_like(r, np.nan), {"prior_tau2": 0.0, "raw_tau2": 0.0, "eligible_pairs": 0}
     z = np.arctanh(np.clip(r, -0.999, 0.999))
     var_z = 1.0 / np.maximum(n - 3.0, 0.5)
-    tau2 = max(float(np.mean((z[ok] * z[ok] - var_z[ok]))), 1e-4)
+    raw_tau2 = float(np.mean(z[ok] * z[ok] - var_z[ok]))
+    if not np.isfinite(raw_tau2) or raw_tau2 <= 0.0:
+        r_zero = np.where(ok, 0.0, np.nan)
+        return r_zero, {"prior_tau2": 0.0, "raw_tau2": raw_tau2, "eligible_pairs": int(ok.sum())}
+    tau2 = raw_tau2
     shrink_factor = tau2 / (tau2 + var_z)
     z_post = np.where(ok, z * shrink_factor, np.nan)
     r_post = np.where(ok, np.tanh(z_post), np.nan)
-    return r_post, {"prior_tau2": tau2, "eligible_pairs": int(ok.sum())}
+    return r_post, {"prior_tau2": tau2, "raw_tau2": raw_tau2, "eligible_pairs": int(ok.sum())}
 
 
 def _build_training_microstates(
@@ -453,11 +457,25 @@ def discover_sc_modules(
     """Discover cross-gene co-splicing modules on Signed TOM and compute precision-weighted kME."""
     same_gene = genes[:, None] == genes[None, :]
     pos_vals = shrunk_corr[(~same_gene) & np.isfinite(shrunk_corr) & (shrunk_corr > 0.0)]
-    if len(pos_vals) >= 10:
-        q995 = max(float(np.quantile(pos_vals, 0.995)), 1e-6)
-        scaled_corr = np.clip(np.where(np.isfinite(shrunk_corr), shrunk_corr / q995, 0.0), -1.0, 1.0)
-    else:
-        scaled_corr = shrunk_corr
+    raw_q995 = float(np.quantile(pos_vals, 0.995)) if len(pos_vals) >= 10 else 0.0
+    if len(pos_vals) < 10 or raw_q995 < 0.05:
+        # Honest noise-floor abstention: do not rescale near-zero shrunk correlations into phantom modules
+        eff_power = 2 if soft_power is None else int(soft_power)
+        tom, chosen_power = compute_signed_tom(np.zeros_like(shrunk_corr, dtype=float), genes, soft_power=eff_power)
+        audit_idx = audit_df.set_index("event_id").reindex(event_ids)
+        mod_df = pd.DataFrame({
+            "event_id": event_ids.astype(str),
+            "gene_id": genes.astype(str),
+            "module": np.full(len(event_ids), "M0", dtype=object).astype(str),
+            "kME": np.zeros(len(event_ids), dtype=float),
+            "excess_bio_var": audit_idx["excess_bio_var"].to_numpy(dtype=float),
+            "precision_mean": audit_idx["precision_mean"].to_numpy(dtype=float),
+        })
+        return mod_df, tom, chosen_power
+
+    # Bounded normalization (at most 4x via floor 0.25) so moderate shrunk biological structure clusters cleanly without amplifying noise
+    q995 = max(raw_q995, 0.25)
+    scaled_corr = np.clip(np.where(np.isfinite(shrunk_corr), shrunk_corr / q995, 0.0), -1.0, 1.0)
     eff_power = 2 if soft_power is None else int(soft_power)
     tom, chosen_power = compute_signed_tom(scaled_corr, genes, soft_power=eff_power)
     pos_scaled = np.where((~same_gene) & np.isfinite(scaled_corr), np.clip(scaled_corr, 0.0, 1.0), 0.0)
@@ -479,28 +497,28 @@ def discover_sc_modules(
         )
         raw_labels[sub_idx] = sub_lbl
 
-    # Enforce >=2 distinct genes per module and relabel M1, M2, ... by descending size
+    # Enforce >=2 distinct genes and genuine positive within-module unscaled kME (>= 0.05) per module
+    r_clean = np.where(np.isfinite(shrunk_corr) & (~same_gene), shrunk_corr, 0.0)
     vc = pd.Series(raw_labels[raw_labels > 0]).value_counts()
     clean_labels = np.zeros(len(event_ids), dtype=object)
     clean_labels[:] = "M0"
+    kme = np.zeros(len(event_ids), dtype=float)
     mod_counter = 0
     for old_id in vc.index:
         members = raw_labels == int(old_id)
-        if int(members.sum()) >= min_module_size and len(set(genes[members])) >= 2:
-            mod_counter += 1
-            clean_labels[members] = f"M{mod_counter}"
-
-    # Compute leave-same-gene-out correlation to module eigengene/centroid (kME) on training cells
-    kme = np.zeros(len(event_ids), dtype=float)
-    same_gene = genes[:, None] == genes[None, :]
-    r_clean = np.where(np.isfinite(shrunk_corr) & (~same_gene), shrunk_corr, 0.0)
-    for m_idx in range(1, mod_counter + 1):
-        m_name = f"M{m_idx}"
-        in_mod = clean_labels == m_name
-        for j in np.flatnonzero(in_mod):
-            peers = in_mod & (~same_gene[j])
+        if int(members.sum()) < min_module_size or len(set(genes[members])) < 2:
+            continue
+        cand_kme = np.zeros(int(members.sum()), dtype=float)
+        mem_idx = np.flatnonzero(members)
+        for pos_j, j in enumerate(mem_idx):
+            peers = members & (~same_gene[j])
             if np.any(peers):
-                kme[j] = float(np.mean(r_clean[j, peers]))
+                cand_kme[pos_j] = float(np.mean(r_clean[j, peers]))
+        if float(np.median(cand_kme)) < 0.05:
+            continue
+        mod_counter += 1
+        clean_labels[members] = f"M{mod_counter}"
+        kme[mem_idx] = cand_kme
 
     audit_idx = audit_df.set_index("event_id").reindex(event_ids)
     mod_df = pd.DataFrame({

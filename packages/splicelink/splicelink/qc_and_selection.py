@@ -1,7 +1,7 @@
 """Donor-equitable QC and Excess Biological Variance feature selection for SpliceLink 1.0.
 
 Replaces raw sample variance ranking with count-aware excess biological variance:
-    sigma^2_bio,j = max(0, s^2_j - mean_w[ u_{jm} * (1 - u_{jm}) / t_{jm} ])
+    sigma^2_bio,j = max(0, s^2_j - mean_w[ u_bar_j * (1 - u_bar_j) / t_{jm} ])
 which subtracts exact binomial measurement noise before selecting top-K junctions,
 preventing low-denominator (t ~ 10-30) coin-flip noise from entering WGCNA.
 """
@@ -40,8 +40,12 @@ def unit_robust_audit(
         x = x.where(read_support.ge(min_reads))
         t_mat = read_support.where(read_support.ge(min_reads)).to_numpy(dtype=float)
 
-    # Donor-equitable observation weights: each biological unit has total weight 1
-    unit_counts = meta_idx["biological_sample_id"].map(meta_idx["biological_sample_id"].value_counts()).to_numpy(dtype=float)
+    # Harmonized inverse-replicate observation weights matching _derive_unit_sample_weights in network.py
+    if "condition" in meta_idx.columns and int(meta_idx["condition"].astype(str).nunique()) >= 2:
+        w_keys = meta_idx["biological_sample_id"].astype(str).str.strip() + "||" + meta_idx["condition"].astype(str).str.strip()
+    else:
+        w_keys = meta_idx["biological_sample_id"].astype(str).str.strip()
+    unit_counts = w_keys.map(w_keys.value_counts()).to_numpy(dtype=float)
     weights = 1.0 / unit_counts
 
     a = x.to_numpy(dtype=float)
