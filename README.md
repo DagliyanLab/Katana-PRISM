@@ -3,7 +3,7 @@
 **An integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq**
 
 [![CI](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml/badge.svg)](https://github.com/Taratype0/Katana-PRISM/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25289495.svg)](https://doi.org/10.5281/zenodo.25289495)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25289384.svg)](https://doi.org/10.5281/zenodo.25289384)
 [![Documentation & Live Portal](https://img.shields.io/badge/Docs_%26_Live_Portal-GitHub_Pages-2251FF)](https://taratype0.github.io/Katana-PRISM/)
 [![Live Bulk Report](https://img.shields.io/badge/Live_Bulk_Report-REPORT.html-051C2C)](https://taratype0.github.io/Katana-PRISM/bulk/REPORT.html)
 [![Live Single-Cell Report](https://img.shields.io/badge/Live_Smart--seq3_Report-REPORT.html-0077C8)](https://taratype0.github.io/Katana-PRISM/singlecell/REPORT.html)
@@ -296,7 +296,7 @@ pytest tests/ -v
 
 ## Maintenance & Lifecycle Policy
 
-- **Issue Tracking & Regression CI:** Bug reports, dependency updates, and feature requests are managed through [GitHub Issues](https://github.com/Taratype0/Katana-PRISM/issues), with all pull requests gated by automated `pytest` suites and containerized `-profile test` / `-profile test_sc` smoke runs.
+- **Issue Tracking & Regression CI:** Bug reports, dependency updates, and feature requests are managed through [GitHub Issues](https://github.com/Taratype0/Katana-PRISM/issues), with pushes and pull requests gated by automated `pytest` suites (unit, scientific regression, CLI entrypoint, and bundled bulk/single-cell test-fixture checks) alongside automated GHCR container builds.
 - **Semantic Versioning & Archival Continuity:** Releases follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Breaking CLI or schema changes increment the major version, and release snapshots are archived on Zenodo and GitHub Container Registry (`GHCR`).
 - **License Isolation & Third-Party Notices:** All native Katana-PRISM packages are distributed under the [MIT License](LICENSE). Isolated third-party scripts/sources bundled strictly for external comparison or upstream interoperability retain their original licenses and headers: [`vendor/dexseq/`](vendor/dexseq/README.md) (`GPL-3.0`), [`packages/katana_studio/katana_next/vendor/MAPP/`](packages/katana_studio/katana_next/vendor/MAPP/SOURCE.json) (per-file `Apache-2.0`, `GPL-2.0-or-later`, and `GPL-3.0`), and [`packages/katana_studio/katana_next/vendor/DJExpress/`](packages/katana_studio/katana_next/vendor/DJExpress/LICENSE) (`MIT`). The default container image (`containers/Dockerfile`) executes Katana-PRISM's pure-Python runtime; optional `--backend r-wgcna` requires an external R installation with `WGCNA`.
 - **Deprecation Policy:** Deprecated CLI flags or output columns emit explicit warnings for at least one minor release cycle prior to removal. Should active maintenance ever conclude, advance notice, final pinned container digests, and recommended alternatives will be posted at the top of this README and in the Zenodo record.
@@ -307,7 +307,7 @@ pytest tests/ -v
 
 If you use **Katana-PRISM** or any of its standalone sub-modules (`splicemanifold`, `splicetrace`, `splicelink`, `scsplicetrace`, `scsplicelink`, `katana-studio`), please cite:
 
-> **Dhruba Tara Maharjan (张星杰)** and **Onur Dagliyan** (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo archival release (manuscript snapshot `v1.0.9`): [https://doi.org/10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495).
+> **Dhruba Tara Maharjan (张星杰)** and **Onur Dagliyan** (2026) **Katana-PRISM: an integrated framework for alternative splicing analysis across bulk and full-length single-cell RNA-seq.** Department of Medical Biochemistry and Biophysics, Karolinska Institutet, Stockholm, Sweden. Zenodo Concept DOI (all versions): [https://doi.org/10.5281/zenodo.25289384](https://doi.org/10.5281/zenodo.25289384) (`v1.1.0`: [10.5281/zenodo.25462358](https://doi.org/10.5281/zenodo.25462358); manuscript submission snapshot `v1.0.9`: [10.5281/zenodo.25289495](https://doi.org/10.5281/zenodo.25289495)).
 
 - **Dhruba Tara Maharjan (张星杰)** — Software Creator, Lead Architect & Maintainer (`@Taratype0`, `dhruba.tara.maharjan@ki.se`, ORCID: [0009-0004-6131-609X](https://orcid.org/0009-0004-6131-609X))
 - **Onur Dagliyan** — Principal Investigator & Co-Corresponding Author (`onur.dagliyan@ki.se`)

@@ -3,7 +3,17 @@ title: "Katana-PRISM: an integrated framework for alternative splicing analysis 
 message: "If you use Katana-PRISM in your research, please cite it using the metadata below."
 type: software
 version: "1.1.0"
-doi: "10.5281/zenodo.25289495"
+doi: "10.5281/zenodo.25462358"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25289384"
+    description: "Concept DOI representing all versions of Katana-PRISM on Zenodo"
+  - type: doi
+    value: "10.5281/zenodo.25462358"
+    description: "Archival Zenodo DOI for Katana-PRISM v1.1.0"
+  - type: doi
+    value: "10.5281/zenodo.25289495"
+    description: "Archival Zenodo DOI for manuscript submission snapshot v1.0.9"
 date-released: "2026-12-20"
 license: MIT
 repository-code: "https://github.com/Taratype0/Katana-PRISM"
